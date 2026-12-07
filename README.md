@@ -109,7 +109,7 @@ Node built-ins only, no dependencies. The server answers this computer, private 
 
 ```bash
 node companion.mjs                 # the app
-npm test                           # node --test test/ and the addon under a stub client (lua addon/tests/run.lua)
+npm test                           # node --test test/*.test.mjs and the addon under a stub client (lua addon/tests/run.lua)
 node tools/demo.mjs                # rebuild the site's static demo from test/fixtures/Companion.lua
 scripts/pack.sh                    # dist/Companion-<version>.zip
 node tools/shoot.mjs http://127.0.0.1:4210/#keys shot.png   # phone-sized screenshot (Chrome)

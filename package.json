@@ -8,7 +8,7 @@
   "files": ["companion.mjs", "server.mjs", "lib/", "app/", "addon/Companion/", "README.md", "LICENSE"],
   "scripts": {
     "start": "node companion.mjs",
-    "test": "node --test test/ && lua addon/tests/run.lua"
+    "test": "node --test test/*.test.mjs && lua addon/tests/run.lua"
   },
   "engines": { "node": ">=20" },
   "keywords": ["world-of-warcraft", "wow", "addon", "mcp", "claude", "companion-app"],
