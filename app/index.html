@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Companion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Companion">
+<meta name="theme-color" content="#0b0d14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">C</span><span class="word">Companion</span></div>
+  <button class="who" id="who" type="button" hidden></button>
+  <div class="sync" id="sync"><span class="dot"></span><span id="synctext">connecting</span></div>
+</header>
+<main id="view" class="view"></main>
+<nav class="tabs" id="tabs">
+  <a href="#path" data-tab="path"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg><span>Path</span></a>
+  <a href="#character" data-tab="character"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Character</span></a>
+  <a href="#build" data-tab="build"><svg viewBox="0 0 24 24"><path d="M12 2v20M5 7l7 4 7-4M5 15l7 4 7-4"/></svg><span>Build</span></a>
+  <a href="#keys" data-tab="keys"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h2M11 10h2M16 10h2M7 14h10"/></svg><span>Keys</span></a>
+  <a href="#guide" data-tab="guide"><svg viewBox="0 0 24 24"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 0-2 2z"/><path d="M4 4v16M8 9h6"/></svg><span>Guide</span></a>
+  <a href="#journal" data-tab="journal"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 11h8M8 15h6"/></svg><span>Journal</span></a>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-card" id="sheetcard"></div></div>
+<script src="/config.js"></script>
+<script src="/path.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

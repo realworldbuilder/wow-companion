@@ -1,0 +1,1 @@
+window.COMPANION={"path":false};

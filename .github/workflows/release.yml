@@ -1,0 +1,33 @@
+# On a version tag (v0.2.0): the tag must match Companion.toc, Core.lua and package.json; then the addon zip
+# (scripts/pack.sh) goes up as a GitHub Release. The site links releases/latest.
+# CurseForge / Wago / WoWInterface: not wired yet. They need the projects created by hand and an API key each.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the version
+        run: |
+          toc=$(sed -n 's/^## Version: *//p' addon/Companion/Companion.toc | tr -d '\r')
+          pkg=$(node -p 'require("./package.json").version')
+          lua=$(sed -n 's/^ns.VERSION = "\(.*\)"/\1/p' addon/Companion/Core.lua)
+          echo "tag $GITHUB_REF_NAME, toc $toc, package.json $pkg, Core.lua $lua"
+          [ "${GITHUB_REF_NAME#v}" = "$toc" ] && [ "$toc" = "$pkg" ] && [ "$pkg" = "$lua" ] || { echo "::error::versions differ"; exit 1; }
+      - name: Addon zip
+        run: scripts/pack.sh && unzip -l dist/Companion-*.zip
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "WoW Companion $v" --notes "$(printf '%s\n' \
+            "**Companion-$v.zip** is the addon: unzip into \`World of Warcraft/_retail_/Interface/AddOns\`." \
+            "" \
+            "The phone app and the AI tools: \`npx github:realworldbuilder/wow-companion\` (Node 20+). Setup: https://realworldbuilder.github.io/wow-companion/")" \
+            dist/Companion-*.zip

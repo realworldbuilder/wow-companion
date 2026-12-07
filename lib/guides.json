@@ -1,0 +1,552 @@
+{
+  "103": {
+    "class": "DRUID",
+    "form": 1,
+    "habits": [
+      {
+        "text": "Stealth Rake hits harder, and with Pouncing Strikes it stuns too.",
+        "title": "Open from Prowl"
+      },
+      {
+        "text": "Free energy and damage. Later, line up Berserk with it.",
+        "title": "Tiger's Fury on cooldown"
+      },
+      {
+        "text": "Spending fewer combo points is a damage loss. Watch the pips, not the energy bar.",
+        "title": "Finish at 5 points"
+      },
+      {
+        "text": "Refresh it only in the last ~30% of its duration.",
+        "title": "Don't clip Rip"
+      },
+      {
+        "text": "Bear Form, Frenzied Regeneration, Barkskin, then back to Cat.",
+        "title": "Bear is your panic button"
+      },
+      {
+        "text": "WeakAuras does not work in Midnight; Blizzard's Cooldown Manager is in Edit Mode.",
+        "title": "Use the Cooldown Manager"
+      }
+    ],
+    "hero": {
+      "level": 71,
+      "name": "Druid of the Claw",
+      "why": "Best for leveling, raids and Mythic+."
+    },
+    "opener": {
+      "note": "Every pull starts in stealth.",
+      "steps": [
+        {
+          "name": "Prowl",
+          "spell": 5215
+        },
+        {
+          "name": "Rake",
+          "spell": 1822
+        },
+        {
+          "name": "Tiger's Fury",
+          "spell": 5217
+        },
+        {
+          "name": "Shred",
+          "spell": 5221
+        },
+        {
+          "name": "Rip",
+          "spell": 1079
+        }
+      ]
+    },
+    "patch": "12.1.5",
+    "priorities": [
+      {
+        "steps": [
+          {
+            "name": "Tiger's Fury",
+            "spell": 5217,
+            "when": "On cooldown. 50 energy back and +15% damage."
+          },
+          {
+            "name": "Rip",
+            "spell": 1079,
+            "when": "At 5 combo points if missing or under ~30% left. Never clip it."
+          },
+          {
+            "name": "Ferocious Bite",
+            "spell": 22568,
+            "when": "At 5 combo points with 50+ energy and Rip safe."
+          },
+          {
+            "name": "Rake",
+            "spell": 1822,
+            "when": "If missing or about to fall off."
+          },
+          {
+            "name": "Shred",
+            "spell": 5221,
+            "when": "Build combo points. Clearcasting makes it free."
+          }
+        ],
+        "title": "Single target"
+      },
+      {
+        "steps": [
+          {
+            "name": "Rake",
+            "spell": 1822,
+            "when": "Rake 2 to 3 targets first."
+          },
+          {
+            "name": "Primal Wrath",
+            "spell": 285381,
+            "when": "At 5 combo points: Rip on everything at once."
+          },
+          {
+            "name": "Swipe",
+            "spell": 106785,
+            "when": "Build combo points. Spend Clearcasting here."
+          },
+          {
+            "name": "Thrash",
+            "spell": 106830,
+            "when": "Optional filler."
+          },
+          {
+            "name": "Tiger's Fury",
+            "spell": 5217,
+            "when": "Still on cooldown, AoE or not."
+          }
+        ],
+        "title": "AoE (3+ enemies)"
+      },
+      {
+        "kind": "defensive",
+        "steps": [
+          {
+            "name": "Bear Form",
+            "spell": 5487,
+            "when": "Shift into Bear when a pull gets out of hand."
+          },
+          {
+            "name": "Frenzied Regeneration",
+            "spell": 22842,
+            "when": "Heal back up in Bear."
+          },
+          {
+            "name": "Barkskin",
+            "spell": 22812,
+            "when": "Before the big hit lands, not after."
+          },
+          {
+            "name": "Cat Form",
+            "spell": 768,
+            "when": "Back to Cat once you are safe."
+          }
+        ],
+        "title": "When it goes wrong"
+      }
+    ],
+    "spec": 103,
+    "summary": "A bleed spec. Keep Rake and Rip rolling, press Tiger's Fury on cooldown, and only spend combo points at five.",
+    "talents": [
+      {
+        "name": "Primal Wrath",
+        "spell": 285381,
+        "tree": "spec",
+        "why": "AoE finisher that Rips every enemy around you. The biggest leveling upgrade."
+      },
+      {
+        "name": "Improved Barkskin",
+        "spell": 327993,
+        "tree": "class",
+        "why": "Barkskin lasts 4 seconds longer."
+      },
+      {
+        "name": "Pouncing Strikes",
+        "spell": 390772,
+        "tree": "spec",
+        "why": "Stealth Rake stuns for 4 seconds; stealth Shred hits much harder."
+      },
+      {
+        "name": "Verdant Heart",
+        "spell": 301768,
+        "tree": "class",
+        "why": "Barkskin and Frenzied Regeneration raise healing taken by 20%."
+      },
+      {
+        "name": "Skull Bash",
+        "spell": 106839,
+        "tree": "class",
+        "why": "Your interrupt."
+      },
+      {
+        "name": "Wild Charge",
+        "spell": 102401,
+        "tree": "class",
+        "why": "Leap to your target; closes gaps on runners."
+      },
+      {
+        "name": "Tireless Energy",
+        "tree": "spec",
+        "why": "More energy and faster regen. Take both ranks."
+      },
+      {
+        "name": "Double-Clawed Rake",
+        "tree": "spec",
+        "why": "Rake hits a second enemy. Great with Primal Wrath."
+      },
+      {
+        "name": "Survival Instincts",
+        "spell": 61336,
+        "tree": "spec",
+        "why": "Big defensive cooldown."
+      }
+    ],
+    "title": "Feral Druid",
+    "updated": "2026-11-01"
+  },
+  "254": {
+    "class": "HUNTER",
+    "habits": [
+      {
+        "text": "Spend them (Black Arrow, Arcane Shot, Multi-Shot in AoE) before the next Aimed Shot, or the next two are wasted.",
+        "title": "Precise Shots never sit"
+      },
+      {
+        "text": "Above 80%, below 20%, or on a Deathblow proc. Rapid Fire always hands you one.",
+        "title": "Black Arrow when lit"
+      },
+      {
+        "text": "Two charges waiting is damage you did not do. Watch the counter on key 1.",
+        "title": "Never cap Aimed Shot"
+      },
+      {
+        "text": "Withering Fire makes Black Arrow worth about three times normal for 15 seconds. Potion and trinket go with it.",
+        "title": "Trueshot is the window"
+      },
+      {
+        "text": "Rapid Fire eats the buff to cleave; Volley gives it for six seconds without eating it.",
+        "title": "Trick Shots before Rapid Fire"
+      },
+      {
+        "text": "No pet, no Misdirection target of your own. Misdirect the tank, Fetch: Eagle loots for you.",
+        "title": "The eagle has no taunt"
+      },
+      {
+        "text": "WeakAuras does not work in Midnight; Blizzard's Cooldown Manager in Edit Mode shows the same priority. Assisted Highlight glows the answer on your bar.",
+        "title": "Use the Cooldown Manager"
+      }
+    ],
+    "hero": {
+      "level": 71,
+      "name": "Dark Ranger",
+      "why": "Black Arrow is the better teaching tool. Sentinel sims a few percent higher; one click swaps, and only Q changes (to Kill Shot)."
+    },
+    "opener": {
+      "note": "Pre-pull and the first ten seconds. Potion and the on-use trinket go with Trueshot. Explosive Shot twice, back to back.",
+      "steps": [
+        {
+          "name": "Hunter's Mark",
+          "spell": 257284
+        },
+        {
+          "name": "Aimed Shot",
+          "spell": 19434
+        },
+        {
+          "name": "Black Arrow",
+          "spell": 466930
+        },
+        {
+          "name": "Explosive Shot",
+          "spell": 212431
+        },
+        {
+          "name": "Volley",
+          "spell": 260243
+        },
+        {
+          "name": "Trueshot",
+          "spell": 288613
+        },
+        {
+          "name": "Aimed Shot",
+          "spell": 19434
+        },
+        {
+          "name": "Black Arrow",
+          "spell": 466930
+        },
+        {
+          "name": "Rapid Fire",
+          "spell": 257044
+        }
+      ]
+    },
+    "patch": "12.1.5",
+    "priorities": [
+      {
+        "steps": [
+          {
+            "name": "Black Arrow",
+            "spell": 466930,
+            "when": "With Precise Shots up. About three times its damage inside Trueshot. Precise Shots should never cap at two."
+          },
+          {
+            "name": "Explosive Shot",
+            "spell": 212431,
+            "when": "On cooldown, back to back when you can. It stacks, and the four-piece takes half a second off Aimed Shot and Rapid Fire per burst."
+          },
+          {
+            "name": "Volley",
+            "spell": 260243,
+            "when": "On cooldown. Trick Shots for six seconds, and Salvo adds Explosive Shot to what it hits."
+          },
+          {
+            "name": "Aimed Shot",
+            "spell": 19434,
+            "when": "During Trueshot if you are about to cap two charges, or when Precise Shots is down and Black Arrow is ready. Two charges sitting there is wasted damage."
+          },
+          {
+            "name": "Trueshot",
+            "spell": 288613,
+            "when": "On cooldown, two minutes. Do not save it for a phase that may never come. For 15 seconds after, the same key is Wailing Arrow: press it once per window."
+          },
+          {
+            "name": "Rapid Fire",
+            "spell": 257044,
+            "when": "On cooldown, Precise Shots or not: a guaranteed Deathblow, and a 30% Lock and Load chance through Windrunner Quiver."
+          },
+          {
+            "name": "Arcane Shot",
+            "spell": 185358,
+            "when": "To spend Precise Shots. 60% cheaper while the buff is up; spend before the next Aimed Shot."
+          },
+          {
+            "name": "Aimed Shot",
+            "spell": 19434,
+            "when": "On cooldown. The builder: 2.5 second cast, two charges."
+          },
+          {
+            "name": "Steady Shot",
+            "spell": 56641,
+            "when": "Filler and Focus. Never stop casting."
+          }
+        ],
+        "title": "Single target"
+      },
+      {
+        "steps": [
+          {
+            "name": "Hunter's Mark",
+            "spell": 257284,
+            "when": "On the five best targets before the pull. Flat damage on all of them since 12.1."
+          },
+          {
+            "name": "Explosive Shot",
+            "spell": 212431,
+            "when": "On cooldown, on different targets. Each gets its own DoT and its own tier-set refund."
+          },
+          {
+            "name": "Volley",
+            "spell": 260243,
+            "when": "On cooldown. Six seconds of Trick Shots that nothing consumes."
+          },
+          {
+            "name": "Salvo",
+            "spell": 400456,
+            "when": "Before Volley when it is up: the Volley then applies Explosive Shot to what it hits."
+          },
+          {
+            "name": "Aimed Shot",
+            "spell": 19434,
+            "when": "With Trick Shots, when about to cap, or when Precise Shots is down and Black Arrow is ready. Trick Shots makes it cleave."
+          },
+          {
+            "name": "Black Arrow",
+            "spell": 466930,
+            "when": "To spend Precise Shots. Bleak Powder is a cone behind the target, eight-target cap; hitting two or more gives Trick Shots back."
+          },
+          {
+            "name": "Multi-Shot",
+            "spell": 257620,
+            "when": "To apply Trick Shots when it is down and Volley is not running; on two targets it replaces Arcane Shot."
+          },
+          {
+            "name": "Trueshot",
+            "spell": 288613,
+            "when": "On cooldown. Withering Fire arrows spray the pack. Wailing Arrow once per window."
+          },
+          {
+            "name": "Rapid Fire",
+            "spell": 257044,
+            "when": "With Trick Shots up. It consumes the buff to cleave, so apply first."
+          },
+          {
+            "name": "Multi-Shot",
+            "spell": 257620,
+            "when": "To spend Precise Shots."
+          },
+          {
+            "name": "Steady Shot",
+            "spell": 56641,
+            "when": "Filler."
+          }
+        ],
+        "title": "AoE (3+ enemies)"
+      },
+      {
+        "kind": "defensive",
+        "steps": [
+          {
+            "name": "Harrier's Cry",
+            "spell": 466904,
+            "when": "The eagle's burst. Same pull as Trueshot or the one after; it has no reason to wait."
+          },
+          {
+            "name": "Counter Shot",
+            "spell": 147362,
+            "when": "Your interrupt, 24 seconds. Short enough to kick every other cast in a pack."
+          },
+          {
+            "name": "Misdirection",
+            "spell": 34477,
+            "when": "On the tank before every pull in a group. There is no pet to take it instead."
+          },
+          {
+            "name": "Exhilaration",
+            "spell": 109304,
+            "when": "Under 50%, press it. Smoke Screen gives you three seconds of Survival of the Fittest with it."
+          },
+          {
+            "name": "Survival of the Fittest",
+            "spell": 264735,
+            "when": "Before the big hit. The tank's raid warning or a boss cast bar is the cue."
+          },
+          {
+            "name": "Aspect of the Turtle",
+            "spell": 186265,
+            "when": "For the moment you would otherwise die. You cannot attack while it is up."
+          },
+          {
+            "name": "Feign Death",
+            "spell": 5384,
+            "when": "The second Turtle ends if the mob is still on you."
+          },
+          {
+            "name": "Disengage",
+            "spell": 781,
+            "when": "Space. Dark Chains roots then slows the nearest enemy."
+          },
+          {
+            "name": "Binding Shot",
+            "spell": 109248,
+            "when": "At your own feet is the panic button for melee adds."
+          },
+          {
+            "name": "Freezing Trap",
+            "spell": 187650,
+            "when": "One mob out of the fight."
+          },
+          {
+            "name": "Intimidation",
+            "spell": 474421,
+            "when": "A stun with no pet needed."
+          }
+        ],
+        "title": "Cooldowns and defensives"
+      }
+    ],
+    "spec": 254,
+    "summary": "Aimed Shot makes Precise Shots. Black Arrow spends them and is the hardest hit you have when it is lit. Explosive Shot, Volley and Rapid Fire are pressed the moment they come back, Trueshot every two minutes, and Steady Shot when nothing else is ready.",
+    "talents": [
+      {
+        "name": "Black Arrow",
+        "spell": 466932,
+        "tree": "hero",
+        "why": "Kill Shot becomes Black Arrow: a Shadow hit plus an eight second DoT, usable above 80% or below 20%, or on Deathblow."
+      },
+      {
+        "name": "Bleak Powder",
+        "spell": 467911,
+        "tree": "hero",
+        "why": "Black Arrow bursts in a cone behind the target. Your AoE engine."
+      },
+      {
+        "name": "Umbral Reach",
+        "spell": 1235397,
+        "tree": "hero",
+        "why": "Double DoT, and Bleak Powder on two or more enemies grants Trick Shots."
+      },
+      {
+        "name": "Soul Drinker",
+        "spell": 469638,
+        "tree": "hero",
+        "why": "Rapid Fire always grants Deathblow; Aimed Shot has a better chance."
+      },
+      {
+        "name": "Wailing Dead",
+        "spell": 1264290,
+        "tree": "hero",
+        "why": "Trueshot summons a Dark Hound and turns into Wailing Arrow for 15 seconds."
+      },
+      {
+        "name": "Blighted Quiver",
+        "spell": 1264291,
+        "tree": "hero",
+        "why": "Two more Withering Fire arrows; Trick Shots and Aspect of the Hydra hit harder."
+      },
+      {
+        "name": "Smoke Screen",
+        "spell": 430709,
+        "tree": "hero",
+        "why": "Exhilaration and Survival of the Fittest fire each other."
+      },
+      {
+        "name": "Dark Chains",
+        "spell": 430712,
+        "tree": "hero",
+        "why": "Disengage roots then slows."
+      },
+      {
+        "name": "Precise Shots",
+        "spell": 260240,
+        "tree": "spec",
+        "why": "Two stacks after every Aimed Shot. The spec's whole rhythm."
+      },
+      {
+        "name": "Trick Shots",
+        "spell": 257621,
+        "tree": "spec",
+        "why": "Aimed Shot and Rapid Fire cleave."
+      },
+      {
+        "name": "Deathblow",
+        "spell": 343248,
+        "tree": "spec",
+        "why": "Black Arrow mid-fight."
+      },
+      {
+        "name": "Lock and Load",
+        "spell": 194595,
+        "tree": "spec",
+        "why": "A free, instant Aimed Shot. Spend it as it comes."
+      },
+      {
+        "name": "Avian Specialization",
+        "spell": 466867,
+        "tree": "spec",
+        "why": "The eagle: no pet, harder Aimed Shot and Rapid Fire, Harrier's Cry."
+      },
+      {
+        "name": "Salvo",
+        "spell": 400456,
+        "tree": "spec",
+        "why": "Volley applies Explosive Shot to what it hits."
+      }
+    ],
+    "title": "Marksmanship Hunter",
+    "updated": "2026-11-03"
+  }
+}

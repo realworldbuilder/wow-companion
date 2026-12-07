@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoW Companion: your World of Warcraft character on your phone and in your AI</title>
+<meta name="description" content="A free, open source WoW addon. Your talents, every keybind, gear, a spec guide wired to your own keys and a journal of your nights, on your phone and readable by Claude, ChatGPT, Codex and Gemini over MCP.">
+<meta property="og:title" content="WoW Companion">
+<meta property="og:description" content="Your World of Warcraft character on your phone and in your AI. Free addon, open source.">
+<meta property="og:image" content="https://realworldbuilder.github.io/wow-companion/img/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="demo/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: "Goodmountain"; src: url("demo/fonts/Goodmountain-Regular.woff2") format("woff2"); font-display: swap; }
+:root {
+  --bg: #0b0d14; --panel: #131620; --panel2: #1a1e2b; --line: #262b3a; --text: #eceef4; --muted: #9aa0b2;
+  --gold: #ffd100; --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/24px Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--gold); }
+h1, h2, h3 { font-family: Goodmountain, Manrope, serif; font-weight: 400; margin: 0; text-wrap: balance; }
+p { text-wrap: pretty; margin: 0; }
+p code, summary code { overflow-wrap: anywhere; }
+code, pre { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: #000; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { left: 16px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+nav.island { position: sticky; top: 16px; z-index: 5; margin: 24px auto 0; width: max-content; max-width: calc(100% - 32px);
+  display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 9999px;
+  background: rgba(19, 22, 32, 0.72); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--line); }
+nav.island .brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-family: Goodmountain; font-size: 20px; line-height: 28px; }
+nav.island .brand img { width: 24px; height: 24px; border-radius: 6px; }
+nav.island .links { display: flex; gap: 16px; }
+nav.island .links a { color: var(--muted); text-decoration: none; font-size: 14px; line-height: 20px; font-weight: 600; transition: color 0.5s var(--ease); }
+nav.island .links a:hover { color: var(--text); }
+@media (max-width: 640px) { nav.island .links { display: none; } }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; font: 600 16px/24px Manrope, sans-serif;
+  text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: transform 0.5s var(--ease), background 0.5s var(--ease), border-color 0.5s var(--ease); }
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: var(--gold); color: #0b0d14; }
+.btn.primary:hover { background: #ffe14d; transform: translateY(-2px); }
+.btn.ghost { color: var(--text); border-color: var(--line); background: var(--panel); }
+.btn.ghost:hover { border-color: #3a4054; transform: translateY(-2px); }
+.btn.small { font-size: 14px; line-height: 20px; border-radius: 9999px; padding: 8px 12px; }
+.btn svg { width: 20px; height: 20px; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+section { padding: 96px 0 0; }
+.eyebrow { color: var(--gold); font-weight: 600; font-size: 14px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+.lede { color: var(--muted); font-size: 18px; line-height: 28px; max-width: 680px; }
+
+.hero { display: grid; grid-template-columns: 1fr auto; gap: 64px; align-items: center; padding-top: 80px; }
+.hero h1 { font-size: 60px; line-height: 1; max-width: 680px;
+  background: linear-gradient(90deg, #ffffff, #9b9b9b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1 .gold { background: none; color: var(--gold); -webkit-text-fill-color: var(--gold); }
+.hero .lede { margin-top: 24px; }
+.hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.proof { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; color: var(--muted); font-size: 14px; line-height: 20px; }
+.proof span { display: inline-flex; align-items: center; gap: 8px; }
+.proof span::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: #2ecc71; }
+.phone { width: 360px; height: 740px; border-radius: 48px; padding: 12px; background: #000; border: 1px solid #2a2f3f;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,209,0,0.06); position: relative; }
+.phone iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: var(--bg); display: block; }
+.phone .tag { position: absolute; bottom: -40px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 14px; line-height: 20px; }
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; gap: 64px; padding-top: 48px; }
+  .hero h1 { font-size: 48px; }
+  .phone { margin: 0 auto; width: 340px; height: 700px; }
+}
+@media (max-width: 420px) { .hero h1 { font-size: 36px; line-height: 40px; } .phone { width: 100%; height: 640px; } }
+
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 40px; }
+@media (max-width: 860px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 24px; }
+.card h3 { font-size: 24px; line-height: 32px; color: var(--text); margin-bottom: 8px; }
+.card p { color: var(--muted); }
+.card img.shot { width: 100%; border-radius: 16px; border: 1px solid var(--line); margin-bottom: 24px; display: block; aspect-ratio: 390 / 520; object-fit: cover; object-position: top; }
+h2 { font-size: 48px; line-height: 1; max-width: 680px; }
+@media (max-width: 640px) { h2 { font-size: 36px; line-height: 40px; } }
+
+.tagline { padding: 160px 0 64px; }
+.tagline p { font-family: Goodmountain, serif; font-size: 60px; line-height: 1; max-width: 860px; text-wrap: balance; }
+.tagline .w { color: rgba(236, 238, 244, 0.28); transition: color 0.9s var(--ease); }
+.tagline .w.on { color: var(--text); }
+.tagline .w.on.g { color: var(--gold); }
+@media (max-width: 640px) { .tagline p { font-size: 36px; line-height: 40px; } }
+
+.ai > *, .hero > *, .steps .step > * { min-width: 0; }
+.ai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 40px; }
+@media (max-width: 860px) { .ai { grid-template-columns: minmax(0, 1fr); } }
+.chat { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 24px; display: grid; gap: 16px; }
+.bubble { padding: 12px 16px; border-radius: 16px; font-size: 16px; line-height: 24px; max-width: 92%; }
+.bubble.me { background: var(--panel2); justify-self: end; }
+.bubble.bot { background: transparent; border: 1px solid var(--line); color: #d6d9e2; }
+.bubble.bot b { color: var(--gold); font-weight: 600; }
+.tool { font-size: 12px; line-height: 16px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+pre { padding-right: 72px !important; background: #07080d; border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-x: auto; font-size: 14px; line-height: 20px; color: #d6d9e2; margin: 0; }
+pre .c { color: #6b7186; }
+.copy { position: relative; }
+.copy button { position: absolute; top: 8px; right: 8px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); border-radius: 8px;
+  font: 600 12px/16px Manrope, sans-serif; padding: 4px 8px; cursor: pointer; transition: color 0.5s var(--ease), border-color 0.5s var(--ease); }
+.copy button:hover { color: var(--text); border-color: #3a4054; }
+
+.steps { counter-reset: s; display: grid; gap: 16px; margin-top: 40px; }
+.step { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 24px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 24px; }
+.step::before { counter-increment: s; content: counter(s); font-family: Goodmountain; font-size: 30px; line-height: 36px; color: #0b0d14; background: var(--gold);
+  width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; }
+.step h3 { font-family: Manrope; font-weight: 700; font-size: 20px; line-height: 28px; margin-bottom: 8px; }
+.step p { color: var(--muted); margin-bottom: 12px; }
+.step p:last-child { margin-bottom: 0; }
+
+table.cmp { width: 100%; border-collapse: collapse; margin-top: 40px; font-size: 16px; line-height: 24px; }
+table.cmp th, table.cmp td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+table.cmp th { color: var(--muted); font-weight: 600; font-size: 14px; line-height: 20px; }
+table.cmp td:first-child { color: var(--muted); }
+
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 24px; }
+details + details { margin-top: 12px; }
+summary { cursor: pointer; font-weight: 600; font-size: 18px; line-height: 28px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+summary::after { content: "+"; color: var(--gold); transition: transform 0.6s var(--ease); }
+details[open] summary::after { transform: rotate(45deg); }
+details p { color: var(--muted); margin-top: 12px; }
+
+.final { text-align: center; padding: 128px 0 96px; }
+.final h2 { margin: 0 auto; }
+.final .ctas { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+footer { border-top: 1px solid var(--line); padding: 32px 24px; color: var(--muted); font-size: 14px; line-height: 20px; display: flex; flex-wrap: wrap; gap: 16px 24px; justify-content: center; }
+footer a { color: var(--muted); }
+
+.reveal { opacity: 0; transform: translateY(64px); filter: blur(12px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease), filter 0.9s var(--ease); }
+.reveal.in { opacity: 1; transform: none; filter: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; filter: none; transition: none; } .tagline .w { transition: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="island" aria-label="Main">
+  <a class="brand" href="#top"><img src="demo/apple-touch-icon.png" alt="">Companion</a>
+  <div class="links"><a href="#features">Features</a><a href="#ai">AI</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/realworldbuilder/wow-companion">GitHub</a></div>
+  <a class="btn primary small" href="#install">Install free</a>
+</nav>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div>
+      <div class="eyebrow">Free World of Warcraft addon</div>
+      <h1>Your character,<br>on your phone<br><span class="gold">and in your AI.</span></h1>
+      <p class="lede">One addon saves your talents, every keybind on every bar, your gear, a spec guide wired to your own keys and a journal of your nights. Open it on your phone, or let Claude, ChatGPT, Codex and Gemini read it.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#install"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224 144v64a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-64a8 8 0 0 1 16 0v56h160v-56a8 8 0 0 1 16 0Zm-101.66 5.66a8 8 0 0 0 11.32 0l40-40a8 8 0 0 0-11.32-11.32L136 124.69V32a8 8 0 0 0-16 0v92.69L93.66 98.34a8 8 0 0 0-11.32 11.32Z"/></svg>Install the addon</a>
+        <a class="btn ghost" href="demo/">Open the demo full screen</a>
+      </div>
+      <div class="proof"><span>Open source, MIT</span><span>Nothing leaves your computer</span><span>Retail 12.1</span></div>
+    </div>
+    <div class="phone">
+      <iframe src="demo/#character" title="Live demo of the Companion phone app: a level 80 Marksmanship Hunter" loading="eager"></iframe>
+      <div class="tag">Live demo. Tap the tabs.</div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="reveal">
+      <div class="eyebrow">What you get</div>
+      <h2>Everything the armory never showed you</h2>
+      <p class="lede" style="margin-top:16px">Websites see your gear. Companion sees how you actually play: the keys under your fingers, the loadout you swapped to last night, the boss that killed you twice.</p>
+    </div>
+    <div class="grid3">
+      <article class="card reveal"><img class="shot" src="img/keys.png" alt="The Keys tab: a keyboard with the spell icon on every bound key, with Main, Shift and Ctrl bar layers" loading="lazy">
+        <h3>Every key, every bar</h3><p>Your binds drawn as a keyboard, one layer per modifier and form. Tap a key for the tooltip. Perfect for relearning a spec on the couch.</p></article>
+      <article class="card reveal"><img class="shot" src="img/guide.png" alt="The Guide tab: Marksmanship opener with the player's own key on every step and a red no key warning" loading="lazy">
+        <h3>A guide in your keys</h3><p>The opener and priority list show the key you bound, not a generic icon, and flag any step you never put on a key.</p></article>
+      <article class="card reveal"><img class="shot" src="img/build.png" alt="The Build tab: saved talent loadouts with copy buttons and every talent described" loading="lazy">
+        <h3>Every loadout, one tap</h3><p>All your saved loadouts for every spec with Copy, so you can paste an import string or send it to a friend.</p></article>
+    </div>
+    <div class="grid2">
+      <article class="card reveal"><img class="shot" src="img/character.png" alt="The Character tab: a rendered portrait of the character, level, spec and stats" loading="lazy">
+        <h3>Your character, in your pocket</h3><p>Portrait, level, spec, item level, stats and every slot in quality colours. Add it to the home screen and it opens like an app.</p></article>
+      <article class="card reveal"><img class="shot" src="img/journal.png" alt="The Journal tab: a timeline of deaths, quests and achievements grouped by day" loading="lazy">
+        <h3>A journal that writes itself</h3><p>Levels, zones, bosses, deaths, mounts, your notes, screenshots and, if you turn on roleplay, what you say aloud. Claude can turn a night into a chapter in your voice.</p></article>
+    </div>
+  </section>
+
+  <section class="tagline" aria-label="Tagline">
+    <p data-words>Play the game. <span class="g">Read your character</span> anywhere else.</p>
+  </section>
+
+  <section id="ai">
+    <div class="reveal">
+      <div class="eyebrow">For your AI</div>
+      <h2>Ask about your character, not a generic one</h2>
+      <p class="lede" style="margin-top:16px">Companion ships an MCP server. Claude Code, Claude Desktop, Codex, Cursor and Gemini CLI read your talents, keys, gear and journal directly, one section at a time, so the answer is about your build.</p>
+    </div>
+    <div class="ai">
+      <div class="chat reveal" aria-label="Example conversation">
+        <div class="bubble me">What am I doing wrong in my opener?</div>
+        <div class="tool">get_character · sections: guide, keybinds, talents</div>
+        <div class="bubble bot">Your opener has <b>Explosive Shot</b> twice, but it isn't on any of your bars. Put it on <b>V</b>, which is empty on your main bar. You're also on <b>Dark Ranger AoE Method</b>, your only saved loadout. For a single target boss, save a second one so the swap is one click.</div>
+        <div class="bubble me">Write tonight up as a journal entry.</div>
+        <div class="tool">get_character · sections: journal · days: 1</div>
+        <div class="bubble bot">Eversong again. Twice the woods won; twice I got up…</div>
+      </div>
+      <div class="reveal">
+        <p style="color:var(--muted);margin-bottom:12px">Claude Code, one line:</p>
+        <div class="copy"><pre><code>claude mcp add wow -- npx -y github:realworldbuilder/wow-companion mcp</code></pre><button type="button">Copy</button></div>
+        <p style="color:var(--muted);margin:24px 0 12px">Claude Desktop, Cursor and anything else that speaks MCP:</p>
+        <div class="copy"><pre><code>{ "mcpServers": { "wow": {
+  "command": "npx",
+  "args": ["-y", "github:realworldbuilder/wow-companion", "mcp"]
+} } }</code></pre><button type="button">Copy</button></div>
+        <p style="color:var(--muted);margin:24px 0 12px">Or paste JSON into any chat:</p>
+        <div class="copy"><pre><code>npx github:realworldbuilder/wow-companion export --only talents,keybinds</code></pre><button type="button">Copy</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="reveal">
+      <div class="eyebrow">Install</div>
+      <h2>Three steps, about two minutes</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><div><h3>Add the addon</h3>
+        <p>Download <a href="https://github.com/realworldbuilder/wow-companion/releases/latest">the latest Companion zip</a> and unzip it into <code>World of Warcraft/_retail_/Interface/AddOns</code>. Already have Node? <code>npx github:realworldbuilder/wow-companion install-addon</code> does it for you.</p></div></div>
+      <div class="step reveal"><div><h3>Save once in game</h3>
+        <p>Log in and type <code>/companion save</code>. The addon snapshots your character on login, level ups and every talent, gear or keybind change; saving writes it to disk.</p></div></div>
+      <div class="step reveal"><div><h3>Open it on your phone</h3>
+        <p>On the computer that runs WoW, with <a href="https://nodejs.org">Node 20 or newer</a>:</p>
+        <div class="copy"><pre><code>npx github:realworldbuilder/wow-companion</code></pre><button type="button">Copy</button></div>
+        <p style="margin-top:12px">It prints an address like <code>http://192.168.1.40:4210</code>. Open it on your phone on the same Wi-Fi (or over Tailscale from anywhere), then Share, Add to Home Screen.</p></div></div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="reveal">
+      <div class="eyebrow">Why Companion</div>
+      <h2>More than a data dump</h2>
+    </div>
+    <div class="reveal" style="overflow-x:auto">
+      <table class="cmp">
+        <thead><tr><th></th><th>Companion</th><th>Typical export addons</th></tr></thead>
+        <tbody>
+          <tr><td>Phone app</td><td>Yes, five tabs, home screen icon</td><td>No</td></tr>
+          <tr><td>Keybinds per bar, form and modifier</td><td>Yes, drawn as a keyboard</td><td>Action bar slots</td></tr>
+          <tr><td>Spec guide mapped to your keys</td><td>Yes, with unbound warnings</td><td>No</td></tr>
+          <tr><td>Journal of your sessions</td><td>Yes, with screenshots and chapters</td><td>No</td></tr>
+          <tr><td>AI access</td><td>MCP server plus JSON export, Node only</td><td>Usually a separate CLI</td></tr>
+          <tr><td>Price</td><td>Free, MIT</td><td>Free</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="reveal"><div class="eyebrow">FAQ</div><h2>Questions</h2></div>
+    <div style="margin-top:40px" class="reveal">
+      <details><summary>Is it allowed? Will it get me banned?</summary><p>It only reads what any addon may read and stores plain values in its SavedVariables file. It never automates input, never reads the combat log, never calls a protected API and has no network access in game.</p></details>
+      <details><summary>Does my data go anywhere?</summary><p>No. The app runs on your own computer and only answers your own computer, your home network and your tailnet. Icons are fetched from Wowhead's public CDN. The AI only sees what you ask it to read.</p></details>
+      <details><summary>Why does the phone lag behind the game?</summary><p>WoW only writes addon files on /reload and logout. Type <code>/companion save</code> and the phone has it within 15 seconds.</p></details>
+      <details><summary>Windows or Mac?</summary><p>Both. The app finds WoW in the usual folders; if yours is elsewhere, set <code>COMPANION_WOW</code> to your <code>_retail_</code> folder.</p></details>
+      <details><summary>Classic, or WoW Forever?</summary><p>Retail today. Classic flavours are next; the addon reads little that differs.</p></details>
+      <details><summary>Which specs have guides?</summary><p>Feral Druid and Marksmanship Hunter so far. Every other spec still gets keys, talents, gear and the journal. A guide is one small Lua file; pull requests are welcome.</p></details>
+      <details><summary>Can my laptop run the game and another machine run the app?</summary><p>Yes. Set <code>COMPANION_MAC</code> to the Mac that runs WoW and the server reads it over ssh. That is how its author runs it: game on a MacBook, app on an always on Mac mini.</p></details>
+      <details><summary>Who writes the journal chapters?</summary><p>Claude Code, if you have it installed and logged in. Without it you still get the full timeline.</p></details>
+    </div>
+  </section>
+
+  <section class="final">
+    <h2 class="reveal">Your character, on your phone and in your AI</h2>
+    <div class="ctas reveal">
+      <a class="btn primary" href="#install">Install the addon</a>
+      <a class="btn ghost" href="https://github.com/realworldbuilder/wow-companion">Star it on GitHub</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>WoW Companion · MIT licensed</span>
+  <a href="https://github.com/realworldbuilder/wow-companion">Source</a>
+  <a href="https://github.com/realworldbuilder/wow-companion/issues">Report a bug</a>
+  <a href="privacy.html">Privacy</a>
+  <span>World of Warcraft is a trademark of Blizzard Entertainment. Not affiliated.</span>
+</footer>
+
+<script>
+// scroll reveals
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -10% 0px" });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+// tagline: each word lights as it crosses a line 60% down the screen
+const tag = document.querySelector("[data-words]");
+const wrap = (node, gold) => [...node.childNodes].flatMap(n => n.nodeType === 3
+  ? n.textContent.split(/(\s+)/).map(t => { if (!t.trim()) return document.createTextNode(t); const s = document.createElement("span"); s.className = "w" + (gold ? " g" : ""); s.textContent = t; return s; })
+  : wrap(n, n.classList.contains("g")));
+const parts = wrap(tag, false); tag.replaceChildren(...parts);
+const words = [...tag.querySelectorAll(".w")];
+let ticking = false;
+const light = () => { ticking = false; const line = innerHeight * 0.6; const r = tag.getBoundingClientRect();
+  const done = Math.max(0, Math.min(1, (line - r.top) / Math.max(1, r.height + innerHeight * 0.15)));
+  const n = Math.round(done * words.length); words.forEach((w, i) => w.classList.toggle("on", i < n)); };
+addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(light); } }, { passive: true });
+light();
+// copy buttons
+document.querySelectorAll(".copy button").forEach(b => b.addEventListener("click", async () => {
+  const text = b.parentElement.querySelector("code").textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Select and copy"; }
+  setTimeout(() => (b.textContent = "Copy"), 1600);
+}));
+</script>
+</body>
+</html>

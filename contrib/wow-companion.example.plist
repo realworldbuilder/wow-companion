@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Run the app as a macOS service on an always-on Mac that reads the game from another Mac over ssh.
+     Copy to ~/Library/LaunchAgents/, fix the paths, then: launchctl bootstrap gui/$(id -u) <file>.
+     Same machine as the game? Delete COMPANION_MAC. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/Users/YOU/.local/bin:/usr/bin:/bin</string>
+		<key>HOME</key>
+		<string>/Users/YOU</string>
+		<key>COMPANION_MAC</key>
+		<string>my-macbook</string>
+		<key>COMPANION_DATA</key>
+		<string>/Users/YOU/projects/wow-companion/data</string>
+		<key>COMPANION_MAIN</key>
+		<string>YourMain</string>
+	</dict>
+	<key>Label</key>
+	<string>com.example.wow-companion</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/node</string>
+		<string>companion.mjs</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/YOU/projects/wow-companion</string>
+	<key>StandardOutPath</key>
+	<string>/Users/YOU/Library/Logs/wow-companion.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/YOU/Library/Logs/wow-companion.log</string>
+</dict>
+</plist>

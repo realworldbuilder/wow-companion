@@ -1,0 +1,19 @@
+{
+  "name": "wow-companion",
+  "version": "0.2.0",
+  "description": "Your World of Warcraft character on your phone, and in your AI: keybinds, talents, gear, spec guide and journal from one addon.",
+  "type": "module",
+  "bin": { "wow-companion": "companion.mjs" },
+  "main": "server.mjs",
+  "files": ["companion.mjs", "server.mjs", "lib/", "app/", "addon/Companion/", "README.md", "LICENSE"],
+  "scripts": {
+    "start": "node companion.mjs",
+    "test": "node --test test/ && lua addon/tests/run.lua"
+  },
+  "engines": { "node": ">=20" },
+  "keywords": ["world-of-warcraft", "wow", "addon", "mcp", "claude", "companion-app"],
+  "repository": { "type": "git", "url": "git+https://github.com/realworldbuilder/wow-companion.git" },
+  "homepage": "https://realworldbuilder.github.io/wow-companion/",
+  "license": "MIT",
+  "author": "William Hussey"
+}

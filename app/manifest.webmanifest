@@ -1,0 +1,9 @@
+{
+  "name": "WoW Companion",
+  "short_name": "Companion",
+  "start_url": "/#path",
+  "display": "standalone",
+  "background_color": "#0b0d14",
+  "theme_color": "#0b0d14",
+  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

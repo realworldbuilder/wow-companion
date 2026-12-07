@@ -1,0 +1,202 @@
+-- Plays a short evening as Scarletfire under the stub client and checks what Companion saved.
+-- Writes addon/tests/fixtures/Companion.lua (the SavedVariables file, as the game would) for the server's tests.
+-- Run from the repo root: lua addon/tests/run.lua
+package.path = "addon/tests/?.lua;" .. package.path
+local stub = require("stub")
+
+local failures, checks = 0, 0
+local function check(ok, what)
+  checks = checks + 1
+  if not ok then failures = failures + 1; print("FAIL " .. what) end
+end
+
+local ns = stub.load("addon/Companion", "Companion")
+stub.fire("ADDON_LOADED", "Companion")
+stub.specReady = false -- the spec is not known yet right after login
+stub.fire("PLAYER_LOGIN")
+stub.fire("ZONE_CHANGED_NEW_AREA") -- first sight of Elwynn primes the list
+local pending = stub.timers
+stub.timers = {}
+for _, fn in ipairs(pending) do fn() end -- the login snapshot finds no spec and asks again later
+check(CompanionDB.characters["Scarletfire-Moon Guard"].snapshot == nil, "no snapshot without a spec")
+stub.specReady = true
+stub.flush()
+
+local me = CompanionDB.characters["Scarletfire-Moon Guard"]
+check(me and me.snapshot, "login takes a snapshot")
+local snap = me.snapshot
+check(snap.character.spec.id == 103 and snap.character.spec.name == "Feral", "spec")
+check(snap.character.level == 22 and snap.character.classFile == "DRUID", "character")
+check(#snap.gear == 10, "ten items worn, got " .. #snap.gear)
+check(snap.gear[1].slot == "head" and snap.gear[1].ilvl == 19 and snap.gear[1].bonus[1] == 6654, "item link parsed")
+check(snap.talents and #snap.talents.nodes == 7, "seven talents")
+local kinds = {}
+for _, n in ipairs(snap.talents.nodes) do kinds[n.kind] = (kinds[n.kind] or 0) + 1 end
+check(kinds.class == 3 and kinds.spec == 4, "talents sorted into class and spec")
+check(snap.talents.loadout == "Default Loadout", "loadout name")
+local lo = snap.talents.loadouts
+check(type(lo) == "table" and #lo == 3, "three loadouts across the specs, got " .. tostring(lo and #lo))
+check(lo[1].active == true and lo[1].name == "Default Loadout" and lo[1].configID == 8 and lo[1].specID == 103, "the selected Feral loadout is first and active")
+check(lo[2].active == nil and lo[2].name == "Dungeon Bleed" and lo[2].importString and lo[2].importString:sub(-1) == "9", "the other Feral loadout has its own string")
+check(lo[3].spec == "Guardian" and lo[3].importString == nil, "the Guardian loadout has no string until that spec is played")
+check(snap.guide and snap.guide.title == "Feral Druid", "Feral guide travels with the snapshot")
+check(ns.GUIDES[254] and ns.GUIDES[254].title == "Marksmanship Hunter", "Marksmanship guide registered")
+local stepsOk = true
+for _, g in pairs(ns.GUIDES) do
+  for _, l in ipairs(g.priorities) do for _, s in ipairs(l.steps) do if not (s.spell and s.name and s.when) then stepsOk = false end end end
+  for _, s in ipairs(g.opener.steps) do if not (s.spell and s.name) then stepsOk = false end end
+end
+check(stepsOk, "every guide step has a spell id, a name and a when")
+
+local barIds = {}
+for _, b in ipairs(snap.bars) do barIds[b.id] = b end
+check(barIds.main and barIds.form1 and barIds.form3 and barIds.bar2 and barIds.bar3, "main, cat, bear, shift and ctrl bars")
+check(barIds.form1.form == "Cat Form" and barIds.form3.form == "Bear Form", "druid forms named")
+check(barIds.form1.buttons[9].name == "Prowl" and barIds.form1.buttons[9].key == "F", "Prowl on F in Cat Form")
+check(barIds.bar2.buttons[1].key == "SHIFT-1", "shift bar binding")
+check(barIds.bar3.buttons[3].kind == "macro" and barIds.bar3.buttons[3].name == "Recuperate", "macro read")
+check(barIds.bar3.buttons[5].name == "Golden Gryphon", "mount read")
+check(barIds.main.buttons[6].kind == "summonmount" and barIds.main.buttons[6].name == "Renewed Proto-Drake"
+  and barIds.main.buttons[6].spellID == 368896, "a companion-style mount button reads as the mount")
+check(ns.KeyFor(snap, { spell = 1079, name = "Rip" }, snap.guide) == "3", "guide finds Rip on 3 in Cat Form")
+check(ns.KeyFor(snap, { spell = 106785, name = "Swipe" }, snap.guide) == "5", "Cat Form wins over Bear for Swipe")
+check(ns.KeyFor(snap, { spell = 5487, name = "Bear Form" }, snap.guide) == "SHIFT-2", "Bear Form on Shift-2")
+
+-- the evening
+stub.map = { 52, "Westfall" }
+stub.fire("ZONE_CHANGED_NEW_AREA")
+stub.level = 23
+stub.fire("PLAYER_LEVEL_UP", 23)
+stub.fire("ACHIEVEMENT_EARNED", 6)
+stub.fire("QUEST_TURNED_IN", 26209, 1200, 0)
+stub.fire("ENCOUNTER_END", 1083, "Edwin VanCleef", 1, 5, 1)
+stub.fire("ENCOUNTER_END", 1083, "Edwin VanCleef", 1, 5, 0) -- a wipe is not a memory
+stub.fire("PLAYER_DEAD")
+stub.fire("NEW_MOUNT_ADDED", 129)
+stub.fire("CHAT_MSG_SAY", "The moon is bright tonight.", "Scarletfire-Azgalor", "Common", "", "", "", 0, 0, "", 0, 501, "Player-1-000001")
+stub.fire("CHAT_MSG_SAY", "The moon is bright tonight.", "Scarletfire-Azgalor", "Common", "", "", "", 0, 0, "", 0, 501, "Player-1-000001") -- the client's echo
+stub.fire("CHAT_MSG_EMOTE", "bows low before the moonwell.", "Cassidy-Moon Guard", "", "", "", "", 0, 0, "", 0, 502, "Player-1-000002")
+stub.fire("CHAT_MSG_WHISPER", "psst, got any mageweave?", "Trader-Moon Guard") -- never read
+stub.fire("CHAT_MSG_PARTY", "pull in 3", "Cassidy-Moon Guard") -- party is off by default
+stub.slash("/companion note Pouncing Strikes makes the opener feel amazing.")
+stub.slash("/companion mark The Deadmines entrance")
+stub.slash("/companion photo")
+stub.flush()
+
+local kindsSeen = {}
+for _, e in ipairs(me.journal) do kindsSeen[e.kind] = (kindsSeen[e.kind] or 0) + 1 end
+check(kindsSeen.zone == 1, "one new zone (Elwynn was already known)")
+check(kindsSeen.level == 1 and kindsSeen.achievement == 1 and kindsSeen.quest == 1, "level, achievement, quest")
+check(kindsSeen.boss == 1, "the kill, not the wipe")
+check(kindsSeen.death == 1 and kindsSeen.mount == 1 and kindsSeen.note == 1 and kindsSeen.mark == 1, "death, mount, note, mark")
+check(kindsSeen.photo == 1, "photo")
+check(kindsSeen.chat == 2, "two chat lines (the echo, the whisper and party chat dropped), got " .. tostring(kindsSeen.chat))
+local own, other = 0, 0
+for _, e in ipairs(me.journal) do
+  if e.kind == "chat" then
+    if e.self == true then own = own + 1 else other = other + 1 end
+    check(e.speaker and not e.speaker:find("-", 1, true), "speaker without realm: " .. tostring(e.speaker))
+    if e.channel == "say" then check(e.text == "The moon is bright tonight." and e.speaker == "Scarletfire", "say line kept") end
+    if e.channel == "emote" then check(e.speaker == "Cassidy" and e.self == nil, "emote from another player") end
+  end
+end
+check(own == 1 and other == 1, "one own line, one from another player")
+stub.gameTime = stub.gameTime + 5
+stub.fire("CHAT_MSG_SAY", "The moon is bright tonight.", "Scarletfire-Azgalor")
+stub.slash("/companion rp party on")
+stub.fire("CHAT_MSG_PARTY", "pull in 3", "Cassidy-Moon Guard")
+stub.slash("/companion rp off")
+stub.fire("CHAT_MSG_SAY", "nobody hears this", "Scarletfire-Azgalor")
+stub.slash("/companion rp on")
+local chats = 0
+for _, e in ipairs(me.journal) do if e.kind == "chat" then chats = chats + 1 end end
+check(chats == 4, "the same line 5 s later counts, party counts once on, nothing while off; got " .. chats)
+check(CompanionDB.settings.rp == true and CompanionDB.settings.rpParty == true, "rp settings")
+-- scenes: strangers are noise unless you spoke lately or they name you
+stub.gameTime = stub.gameTime + 600
+stub.fire("CHAT_MSG_SAY", "WTS Mageweave 10g", "Trader-Moon Guard")              -- nobody's scene: dropped
+stub.fire("CHAT_MSG_SAY", "Scarletfire, over here!", "Cassidy-Moon Guard")        -- names me: kept, opens a scene
+stub.gameTime = stub.gameTime + 30
+stub.fire("CHAT_MSG_EMOTE", "waves at you.", "Cassidy-Moon Guard")               -- inside it: kept
+stub.gameTime = stub.gameTime + 600
+stub.fire("CHAT_MSG_SAY", "anyone need a port", "Mage-Moon Guard")               -- scene over: dropped
+stub.slash("/companion rp everyone on")
+stub.gameTime = stub.gameTime + 5
+stub.fire("CHAT_MSG_SAY", "anyone need a port", "Mage-Moon Guard")               -- everyone on: kept
+stub.slash("/companion rp everyone off")
+local after = 0
+for _, e in ipairs(me.journal) do if e.kind == "chat" then after = after + 1 end end
+check(after == chats + 3, "scenes keep the line that names me, her reply, and everyone-on; got " .. (after - chats))
+check(CompanionDB.settings.rpEveryone == false, "rpEveryone back off")
+for _, e in ipairs(me.journal) do
+  if e.kind == "achievement" then check(e.desc == "Reach level 20.", "achievement description survives the nil before it") end
+end
+check(stub.screenshots == 4, "pictures at the level, the boss, the mark and the photo; got " .. stub.screenshots)
+check(UIParent.shown, "the UI comes back after the photo")
+local last
+for _, e in ipairs(me.journal) do if e.kind == "photo" then last = e end end
+check(last and last.shot and last.shot:match("^%d%d%d%d%d%d_%d%d%d%d%d%d$"), "photo stamp matches the screenshot name")
+
+-- combat: the snapshot waits
+stub.combat = true
+stub.slash("/companion snap")
+local before = me.snapshot.takenAt
+stub.combat = false
+stub.fire("PLAYER_REGEN_ENABLED")
+check(me.snapshot.reason == "command", "snapshot taken after combat")
+
+stub.slash("/companion mog")
+check(me.mog and me.mog.code and me.mog.code:match("^MOG2;Scarletfire%-Moon Guard;4;1;11;H"), "Mogshot code")
+check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines - 1]:find(me.mog.code, 1, true), "the code is printed to chat")
+
+stub.slash("/companion") -- the one-line summary
+local summary = DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines - 1]
+check(summary:find("Scarletfire", 1, true) and summary:find("Feral", 1, true) and summary:find("level 23", 1, true), "summary: " .. summary)
+check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion help", 1, true), "summary hints at help")
+stub.slash("/comp help")
+check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion snap", 1, true) ~= nil
+  or DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion ", 1, true) ~= nil, "help lists /companion commands")
+check(SLASH_COMPANION1 == "/companion" and SLASH_COMPANION2 == "/comp" and ns.VERSION == "0.2.0" and ns.SITE == "Companion app", "names")
+check(RPSpecDB == nil, "no RPSpecDB global")
+-- logging out: the client says spec 0 again; the good snapshot must survive
+stub.specReady = false
+stub.fire("PLAYER_LOGOUT")
+check(me.snapshot.character.spec and me.snapshot.character.spec.id == 103, "the logout keeps the last good snapshot")
+
+for _, line in ipairs(DEFAULT_CHAT_FRAME.lines) do
+  if line:find("failed") then check(false, "chat reported a failure: " .. line) end
+end
+
+-- SavedVariables, written the way the game writes them ----------------------------------------------------------
+local function serialize(v, indent, out)
+  local t = type(v)
+  if t == "string" then out[#out + 1] = string.format("%q", v):gsub("\\\n", "\\n")
+  elseif t == "number" or t == "boolean" then out[#out + 1] = tostring(v)
+  elseif t == "table" then
+    out[#out + 1] = "{\n"
+    local keys = {}
+    for k in pairs(v) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b)
+      if type(a) == type(b) then return a < b end
+      return type(a) == "number"
+    end)
+    for _, k in ipairs(keys) do
+      out[#out + 1] = indent .. "\t"
+      if type(k) == "number" then out[#out + 1] = "[" .. k .. "] = "
+      else out[#out + 1] = string.format("[%q] = ", k) end
+      serialize(v[k], indent .. "\t", out)
+      out[#out + 1] = ",\n"
+    end
+    out[#out + 1] = indent .. "}"
+  end
+end
+local out = { "\nCompanionDB = " }
+serialize(CompanionDB, "", out)
+out[#out + 1] = "\n"
+os.execute("mkdir -p addon/tests/fixtures")
+local f = assert(io.open("addon/tests/fixtures/Companion.lua", "w"))
+f:write(table.concat(out))
+f:close()
+
+print(("%d checks, %d failed"):format(checks, failures))
+os.exit(failures == 0 and 0 or 1)

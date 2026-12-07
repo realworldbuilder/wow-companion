@@ -1,0 +1,19 @@
+## Interface: 120105
+## Title: Companion
+## Notes: Your character on your phone and in your AI: keybinds, talents, gear, spec guide and journal. /companion
+## Author: William Hussey
+## Version: 0.2.0
+## SavedVariables: CompanionDB
+## IconTexture: Interface\Icons\Ability_Druid_CatForm
+## X-License: MIT
+## X-Website: https://realworldbuilder.github.io/wow-companion/
+## Category: Data Export
+
+Core.lua
+Snapshot.lua
+Journal.lua
+Roleplay.lua
+Mog.lua
+Guide.lua
+Guides\DruidFeral.lua
+Guides\HunterMarksmanship.lua
