@@ -13,6 +13,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: sudo apt-get install -y lua5.1 && sudo ln -sf "$(command -v lua5.1)" /usr/local/bin/lua
+      - run: sudo apt-get install -y lua5.4 && sudo ln -sf "$(command -v lua5.4)" /usr/local/bin/lua
       - run: node --test test/*.test.mjs
       - run: lua addon/tests/run.lua
