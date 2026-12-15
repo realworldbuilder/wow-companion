@@ -1,0 +1,5 @@
+Signing.xcconfig
+asc.env
+*.p8
+build/
+Companion.xcodeproj/

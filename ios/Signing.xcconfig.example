@@ -1,0 +1,7 @@
+// Copy to Signing.xcconfig (gitignored) and fill in your Apple Developer Team ID.
+DEVELOPMENT_TEAM = XXXXXXXXXX
+// The computer that runs `npx github:realworldbuilder/wow-companion`, as host:port (no http://; xcconfig reads // as a comment).
+// Your Tailscale address works from anywhere; a LAN address only on the same Wi-Fi. Changeable in the app's settings.
+COMPANION_HOST = 192.168.1.20:4210
+// Your own bundle ID prefix.
+BUNDLE_PREFIX = com.example
