@@ -36,6 +36,7 @@ struct Detail: Decodable {
     let ilvl: Double?
     let takenAt: Double?
     let portrait: String?
+    let cutout: String?          // the figure free of its backdrop, for the hero (server 0.3+)
     let line: String?
     let game: String?
     let model: Model
@@ -208,8 +209,18 @@ extension Color {
         guard s.count == 6, let v = UInt32(s, radix: 16) else { self = fallback; return }
         self = Color(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
     }
-    static let night = Color(red: 11 / 255, green: 13 / 255, blue: 20 / 255)
-    static let gold = Color(red: 1, green: 0.82, blue: 0)
+    // "Night elf at dusk": the same tokens as app/app.css (DESIGN.md)
+    static let night = Color(red: 14 / 255, green: 9 / 255, blue: 32 / 255)
+    static let surface = Color(red: 27 / 255, green: 19 / 255, blue: 54 / 255)
+    static let surface2 = Color(red: 37 / 255, green: 27 / 255, blue: 70 / 255)
+    static let line = Color(red: 190 / 255, green: 160 / 255, blue: 1).opacity(0.11)
+    static let line2 = Color(red: 214 / 255, green: 190 / 255, blue: 1).opacity(0.2)
+    static let muted = Color(red: 173 / 255, green: 160 / 255, blue: 210 / 255)
+    static let gold = Color(red: 245 / 255, green: 196 / 255, blue: 81 / 255)
+    static let goldHi = Color(red: 1, green: 231 / 255, blue: 163 / 255)
+    static let goldLo = Color(red: 201 / 255, green: 138 / 255, blue: 34 / 255)
+    static let violet = Color(red: 143 / 255, green: 92 / 255, blue: 1)
+    static let violetHi = Color(red: 199 / 255, green: 162 / 255, blue: 1)
 
     static func quality(_ q: String?) -> Color {
         switch q?.lowercased() {

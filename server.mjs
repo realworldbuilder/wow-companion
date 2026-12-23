@@ -11,7 +11,13 @@ import * as sync from "./lib/sync.mjs";
 import { iconRefs } from "./lib/model.mjs";
 import { icon, prefetch } from "./lib/icons.mjs";
 import { portrait } from "./lib/portrait.mjs";
+import { cutout } from "./lib/cutout.mjs";
+import { model3d } from "./lib/model3d.mjs";
 import { addNote, notesFor, chaptersFor, writeChapter } from "./lib/notes.mjs";
+import { writerRequest, writerKey } from "./lib/writer.mjs";
+import * as stories from "./lib/stories.mjs";
+import * as changes from "./lib/changes.mjs";
+writerKey();   // made once, copied to the MacBook for Rambleon (contrib/rambleon-claude)
 import { DATA as DATA_ROOT } from "./lib/paths.mjs";
 // The Path tab and the Forever characters need the Forever Guide project and a Mac running Forever: opt-in.
 const FOREVER_ON = process.env.COMPANION_PATH === "1";
@@ -33,7 +39,7 @@ const near = a => !!a && (PRIVATE.test(a) || TAILNET.test(a) || a === "::1" || /
 const lanAddresses = () => Object.values(networkInterfaces()).flat().filter(i => i && i.family === "IPv4" && !i.internal && near(i.address)).map(i => i.address);
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
-  ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".png": "image/png",
+  ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".ttf": "font/ttf", ".png": "image/png",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8",
 };
 const SHOT = /^WoWScrnShot_\d{6}_\d{6}\.(jpe?g|png)$/i;
@@ -57,7 +63,7 @@ function summary(key, c) {
   return {
     key, name: ch.name, realm: ch.realm, level: ch.level, race: ch.race, class: ch.class, classFile: ch.classFile,
     color: c.model.meta.color, spec: ch.spec, role: ch.role, ilvl: ch.ilvl, takenAt: c.model.meta.takenAt, hero: c.hero,
-    portrait: c.portrait, line: ch.line, game: c.game || "retail", main: ch.name === MAIN,
+    portrait: c.portrait, cutout: c.portrait ? c.portrait.replace("/portrait/", "/cutout/") : null, line: ch.line, game: c.game || "retail", main: ch.name === MAIN,
   };
 }
 
@@ -72,7 +78,7 @@ async function handle(req, res) {
 
   if (p === "/config.js") {
     res.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-cache" });
-    return res.end(`window.COMPANION=${JSON.stringify({ path: FOREVER_ON })};`);
+    return res.end(`window.COMPANION=${JSON.stringify({ path: FOREVER_ON, changes: changes.on })};`);
   }
 
   if (p === "/api/characters") {
@@ -85,7 +91,7 @@ async function handle(req, res) {
     if (!c) return json(res, 404, { error: "no such character" });
     return json(res, 200, {
       sync: c.game === "forever" && foreverChar ? foreverChar.syncInfo() : sync.syncInfo(), ...summary(m[1], c), model: c.model, loadouts: c.model.talents?.loadouts || [],
-      notes: notesFor(m[1]), chapters: chaptersFor(m[1]),
+      notes: notesFor(m[1]), chapters: chaptersFor(m[1]), stories: stories.storiesFor(m[1]),
     });
   }
   if (p === "/api/notes" && req.method === "POST") {
@@ -95,6 +101,10 @@ async function handle(req, res) {
     if (!note) return json(res, 400, { error: "write something" });
     if (sync.characters.get(key).game === "forever" && foreverChar) foreverChar.rebuildNow(); else sync.rebuild();
     return json(res, 200, { ok: true, note });
+  }
+  if (p === "/api/write" && req.method === "POST") {   // Rambleon's chapter writer on the MacBook (lib/writer.mjs)
+    const out = await writerRequest(peer, req.headers, await body(req));
+    return json(res, out.status, out.body);
   }
   if (p === "/api/chapter" && req.method === "POST") {
     const { key, force } = await body(req);
@@ -112,6 +122,14 @@ async function handle(req, res) {
     const out = forever.startPlan(key);
     return json(res, out.error ? 409 : 200, { ...out, ...forever.payload() });
   }
+  // What changed: the newest Forever builds and hotfixes, sorted for this character (lib/changes.mjs)
+  if ((m = /^\/api\/changes\/(.+)$/.exec(p))) {
+    if (!changes.on) return json(res, 404, { error: "What changed is off (COMPANION_PATCHES)" });
+    const c = sync.characters.get(m[1]);
+    if (!c) return json(res, 404, { error: "no such character" });
+    if (c.game !== "forever") return json(res, 200, { on: true, forever: false, entries: [] });
+    return json(res, 200, { forever: true, ...changes.forCharacter(c.model) });
+  }
   if (p === "/api/sync" && req.method === "POST") { await sync.tick(); return json(res, 200, sync.syncInfo()); }
 
   if ((m = /^\/shots\/([^/]+)$/.exec(p))) {
@@ -125,6 +143,18 @@ async function handle(req, res) {
     const got = await icon(m[1], m[2], fileId);
     if (!got) return res.writeHead(404, { "cache-control": "public, max-age=3600" }).end();
     return file(res, got.file, got.type, "public, max-age=604800");
+  }
+  if ((m = /^\/model\/(.+)\.glb$/.exec(p))) {
+    const got = await model3d(m[1], sync.characters.get(m[1]));
+    if (!got) return res.writeHead(404, { "cache-control": "no-store" }).end();
+    return file(res, got.file, "model/gltf-binary", "public, max-age=3600");
+  }
+  if ((m = /^\/cutout\/(.+)\.png$/.exec(p))) {
+    const c = sync.characters.get(m[1]);
+    const src = c?.portraitFile || (c?.entry.mog?.code ? (await portrait(m[1], c.entry.mog.code))?.file : null);
+    const got = src ? await cutout(src) : null;
+    if (!got) return res.writeHead(404, { "cache-control": "no-store" }).end();
+    return file(res, got.file, "image/png", "public, max-age=3600");
   }
   if ((m = /^\/portrait\/(.+)\.png$/.exec(p))) {
     const c = sync.characters.get(m[1]);
@@ -150,6 +180,7 @@ sync.onChange(() => {
   for (const [key, c] of sync.characters) if (c.entry.mog?.code) portrait(key, c.entry.mog.code).catch(() => {});
 });
 sync.start();
+stories.start();
 if (FOREVER_ON) {
   forever.start();
   // the Forever characters join the same list, keyed like the Path tab's ("91-Rambleon-Birdsong")

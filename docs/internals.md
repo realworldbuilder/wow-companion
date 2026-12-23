@@ -16,10 +16,25 @@
   save (`data/forever/good/`, `tools/forever.py --mend`).
   `/api/forever`, `POST /api/forever/plan`. The phone keeps the last copy for when the mini is out of reach.
 
+  **What changed** (23 Dec 2026, roadmap phase 1): a card on Path after the xp card, and `#path/changes` for the
+  whole list. `lib/changes.mjs` reads a patch watcher's JSON from `COMPANION_PATCHES` (the guide's
+  `tools/patchwatch.mjs`: `<from>-<to>.json` per client build, `hotfixes-<build>-<push>.json` per timer report of new
+  hotfix pushes; the cumulative `hotfixes-<build>.json` and the overwritten `-new.json` are not read) for the last
+  `COMPANION_CHANGES_DAYS` (14) days and sorts each report for the character: their class's spell lines, tagged
+  "on your bars" (the Kit's action bars) or "your talent"; gear they wear, or can wear from 5 levels under to 10
+  over theirs (armour and weapon types by the classic rules, `BEST_ARMOR` / `WEAPONS`); a count of everything else.
+  The card leads with the newest report that has something for them. `GET /api/changes/<key>`; Forever characters
+  only. `COMPANION_PATCHES_URL` links each report's full page (hidden in the iPhone app, whose web views do not open
+  new windows). Reports written before 23 Dec carry no item types, so their items are matched on level and class only.
+
 - **Character**: hero picture (the last `/companion photo`, else a Mogshot portrait from Transmogify), level, spec,
   ilvl, stats, the gear doll in quality colours, the MOG2 look code.
 - **Build**: every spec's saved loadouts with Copy (paste the import string in game), talents with descriptions.
-- **Keys**: each form and modifier layer as a keyboard, the spell on every key; tap for the tooltip.
+- **Armory** (tab id `keys`): the game's character screen. *Character*: the character in 3D (`<model-viewer>`, vendored in
+  `app/vendor/`, drag to turn) from `GET /model/<key>.glb`, which `lib/model3d.mjs` builds with Mogshot's GLB export from
+  the MOG2 code (or `looks.json` `code` for a Forever character) plus today's gear, cached by spec in `data/models/`;
+  the gear slots round it as the game lays them out (tap one for the item) and the attributes. *Spellbook*
+  (`#keys/spellbook`): every attack and spell with its key in the corner, bound ones in keyboard order; tap for the tooltip.
 - **Guide**: the spec guide with the key you actually bound on every step, talents learned/next/later, habits, and a
   warning for any step that is not on a bound key. Guides are one Lua file each in `addon/Companion/Guides/`
   (Feral Druid, Marksmanship Hunter); `lua tools/export-guides.lua` mirrors them to `lib/guides.json` so the server

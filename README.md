@@ -104,6 +104,7 @@ Node built-ins only, no dependencies. The server answers this computer, private 
 | `COMPANION_FILE` | `export` and `mcp` read this file instead of looking |
 | `COMPANION_CLAUDE`, `COMPANION_TZ` | the `claude` binary for chapters; the journal's time zone |
 | `COMPANION_PATH=1` | the author's WoW Forever "Path" tab (see `docs/internals.md`); needs the author's Forever Guide project beside it (not public yet) |
+| `COMPANION_PATCHES`, `COMPANION_PATCHES_URL`, `COMPANION_CHANGES_DAYS` | the "What changed" card on Path: a folder of patch-watcher reports, where their full pages are served, and how many days back (14) |
 
 ## Develop
 

@@ -1,0 +1,26 @@
+#!/usr/bin/python3
+# Stand-in `claude` for Rambleon's watcher on the MacBook: runs the call on the WoW Companion server on the mini
+# (POST /api/write), whose Claude login is kept fresh. Install: copy to ~/.local/share/rambleon-bin/claude, put the
+# key from the mini's wow-companion/data/writer.key in ~/.config/rambleon/companion-writer.key, and put
+# ~/.local/share/rambleon-bin first in the PATH of com.rambleon.watch, with RAMBLEON_WRITER_URL set to the
+# companion's address (http://<companion host>:4210/api/write). Only that service sees it. On the companion, list
+# this Mac's address in COMPANION_WRITER_PEERS.
+import json, os, sys, urllib.request
+
+URL = os.environ.get("RAMBLEON_WRITER_URL", "http://localhost:4210/api/write")
+KEY = open(os.path.expanduser("~/.config/rambleon/companion-writer.key")).read().strip()
+args = sys.argv[1:]
+if args in (["--version"], ["-v"]):
+    print("companion-writer (Claude on the mini)"); sys.exit(0)
+data = sys.stdin.read() if not sys.stdin.isatty() else ""
+req = urllib.request.Request(URL, data=json.dumps({"args": args, "input": data}).encode(),
+                             headers={"content-type": "application/json", "x-companion-key": KEY}, method="POST")
+try:
+    with urllib.request.urlopen(req, timeout=660) as r:
+        out = json.load(r)
+except urllib.error.HTTPError as e:
+    sys.stderr.write(f"companion writer refused: {e.code} {e.read().decode()[:300]}\n"); sys.exit(1)
+except Exception as e:
+    sys.stderr.write(f"companion writer unreachable ({URL}): {e}\n"); sys.exit(1)
+sys.stdout.write(out.get("stdout", "")); sys.stderr.write(out.get("stderr", ""))
+sys.exit(int(out.get("code", 1)))

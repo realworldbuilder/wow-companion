@@ -5,7 +5,9 @@ const CLASS_COLORS = { WARRIOR: "#c69b6d", PALADIN: "#f48cba", HUNTER: "#aad372"
 const VERB = { accept: "Pick up", complete: "Do", turnin: "Hand in", go: "Travel", fly: "Fly", hearth: "Hearth", train: "Train", dungeon: "Dungeon", grind: "Grind", buy: "Buy", level: "Level", skill: "Skill", note: "Note" };
 const MARKS = { here: "you are here", now: "your level", soon: "soon", ending: "nearly outgrown" };
 const FOREVER_KEEP = "companion.forever";
-const pathState = { payload: null, key: localStorage.getItem("companion.fkey") || null, shown: null, offline: false, timer: null };
+const pathState = { payload: null, key: localStorage.getItem("companion.fkey") || null, shown: null, offline: false, timer: null, changes: null, view: null };
+const CHANGES_ON = !!(window.COMPANION && window.COMPANION.changes);
+const CHANGES_KEEP = "companion.changes";
 
 const num = n => Number(n || 0).toLocaleString("en-US");
 function clock(ms) {
@@ -46,17 +48,104 @@ async function loadForever() {
     pathState.offline = true;
     if (!pathState.payload) { try { pathState.payload = JSON.parse(localStorage.getItem(FOREVER_KEEP)); } catch { /* none */ } }
   }
+  await loadChanges();
   clearTimeout(pathState.timer);
   if (pathState.payload?.job?.running) pathState.timer = setTimeout(async () => { await loadForever(); if (state.tab === "path") renderPath(false); }, 4000);
   return pathState.payload;
 }
 
+// What changed: the newest Forever builds and hotfixes, sorted for this character (/api/changes, lib/changes.mjs)
+async function loadChanges() {
+  const c = foreverCharacter();
+  if (!CHANGES_ON || !c) return;
+  if (pathState.offline) {
+    try { const kept = JSON.parse(localStorage.getItem(CHANGES_KEEP)); if (kept?.key === c.key) pathState.changes = kept; } catch { /* none */ }
+    return;
+  }
+  try {
+    const res = await fetch(`/api/changes/${encodeURIComponent(c.key)}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    pathState.changes = { key: c.key, ...(await res.json()) };
+    try { localStorage.setItem(CHANGES_KEEP, JSON.stringify(pathState.changes)); } catch { /* full or private */ }
+  } catch { /* keep what we had */ }
+}
+
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function whenShort(iso) {
+  const d = new Date(iso), days = Math.floor((Date.now() - d) / 86400e3);
+  if (d.toDateString() === new Date().toDateString()) return `today, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase()}`;
+  if (days < 1) return "yesterday";
+  return days < 7 ? d.toLocaleDateString("en-US", { weekday: "long" }) : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+function spellChangeHTML(x) {
+  return `<div class="row chg"><div class="t">
+    <div class="n">${x.isNew ? `<span class="flag soon">new</span> ` : ""}${esc(x.name || "")}${x.ranks ? ` <span class="dim small">${x.ranks} ranks</span>` : ""}${x.tag ? ` <span class="flag ${x.tag === "set bonus" ? "" : "ready"}">${esc(x.tag)}</span>` : ""}</div>
+    <div class="d">${md(x.text)}</div></div></div>`;
+}
+function itemChangeHTML(x) {
+  const q = (x.quality || "common").toLowerCase();
+  const meta = [x.change === "new" ? "new" : "changed", x.slot, x.armor, x.req ? `level ${x.req}` : "", x.change === "new" && x.ilvl > 1 ? `item level ${x.ilvl}` : ""].filter(Boolean).map(esc).join(" · ");
+  return `<div class="row chg q-${esc(q)}">${tileHTML("item", x.id, x.name)}<div class="t">
+    <div class="n">${esc(x.name)}${x.wears ? ` <span class="flag ready">you wear this</span>` : ""}</div>
+    <div class="d">${meta}</div>${x.text ? `<div class="d">${md(x.text)}</div>` : ""}</div></div>`;
+}
+function othersLine(o) {
+  const bits = Object.entries(o.classes || {}).map(([c, n]) => `${esc(c)} ${n}`);
+  if (o.items) bits.push(plural(o.items, "other item"));
+  if (o.npc) bits.push(plural(o.npc, "NPC ability", "NPC abilities"));
+  if (o.sets) bits.push(plural(o.sets, "set bonus", "set bonuses"));
+  return bits.join(" · ");
+}
+
+// the card on Path: the newest report, and up to three lines of it that are about this character
+function changesCard() {
+  const ch = pathState.changes, c = foreverCharacter();
+  if (!ch?.forever || !ch.entries?.length || ch.key !== c?.key) return "";
+  // lead with the newest report that has something for this character; a newer empty one gets a line
+  const e = ch.entries.find(x => x.mine.count) || ch.entries[0];
+  const newer = ch.entries.slice(0, ch.entries.indexOf(e));
+  const lines = [...e.mine.spells.map(spellChangeHTML), ...e.mine.items.map(itemChangeHTML)];
+  const more = ch.entries.filter(x => x !== e).reduce((n, x) => n + x.mine.count, 0);
+  const other = othersLine(e.others);
+  return `<h2>What changed</h2>
+  <a class="card chgcard" href="#path/changes">
+    ${newer.length ? `<p class="small dim chgnewer">${newer.map(x => `${esc(x.title)} (${esc(whenShort(x.at))})`).join(", ")}: nothing for a ${esc(ch.class)}.</p>` : ""}
+    <div class="chghead"><b>${esc(e.title)}</b><span class="muted small">${esc(whenShort(e.at))}</span></div>
+    ${lines.length ? lines.slice(0, 3).join("") + (lines.length > 3 ? `<div class="small muted chgmore">${plural(lines.length - 3, "more change")} for ${esc(ch.class)}s in this one</div>` : "")
+      : `<p class="small muted">Nothing for a level ${ch.level} ${esc(ch.class)} in this one.${other ? ` It changed ${other}.` : ""}</p>`}
+    <div class="chgfoot"><span class="small muted">${ch.entries.length > 1 ? `${plural(ch.entries.length, "report")} in ${ch.days} days${more ? `, ${more} more for you` : ""}` : `the last ${ch.days} days`}</span><span class="go">See all ›</span></div>
+  </a>`;
+}
+
+// #path/changes: every report of the last two weeks
+function changesHTML() {
+  const ch = pathState.changes, c = foreverCharacter();
+  const back = `<a class="back" href="#path">‹ Path</a>`;
+  if (!ch?.forever) return `${back}<div class="empty-state"><div class="display">What changed</div><p>${CHANGES_ON ? "No Forever character to sort the changes for yet." : "The server has no patch reports to read (COMPANION_PATCHES)."}</p></div>`;
+  return `${back}
+  <h1 class="display chgtitle">What changed</h1>
+  <p class="muted small">Forever client builds and hotfixes from the last ${ch.days} days, newest first. Sorted for ${esc(c?.name || "you")}, a level ${ch.level} ${esc(ch.class)}: your class's spells (marked when they are on your bars or among your talents), and gear you wear or can wear from level ${Math.max(1, ch.level - 5)} to ${ch.level + 10}.</p>
+  ${ch.entries.length ? ch.entries.map(e => {
+    const other = othersLine(e.others);
+    return `<div class="card chgentry">
+      <div class="chghead"><b>${esc(e.title)}</b><span class="muted small">${esc(whenShort(e.at))}</span></div>
+      ${e.mine.spells.length ? `<h3>${esc(ch.class)} spells</h3>${e.mine.spells.map(spellChangeHTML).join("")}` : ""}
+      ${e.mine.items.length ? `<h3>Gear for you</h3>${e.mine.items.slice(0, 6).map(itemChangeHTML).join("")}${e.mine.items.length > 6 ? `<details class="chgfold"><summary class="go">${e.mine.items.length - 6} more items</summary>${e.mine.items.slice(6).map(itemChangeHTML).join("")}</details>` : ""}` : ""}
+      ${e.mine.count ? "" : `<p class="small muted">Nothing for a level ${ch.level} ${esc(ch.class)}.</p>`}
+      ${other ? `<p class="small dim chgother">Everything else: ${other}.</p>` : ""}
+      ${e.page ? `<a class="go" href="${esc(e.page)}" target="_blank" rel="noopener">Full report ›</a>` : ""}
+    </div>`;
+  }).join("") : `<div class="card"><p class="muted">No Forever builds or hotfixes in the last ${ch.days} days.</p></div>`}
+  <p class="small dim foot">Read from the game client's own data. Drop rates and quest text live on the game's servers, so they never show here.</p>`;
+}
+
 function pathHeader() {
   const p = pathState.payload, c = foreverCharacter(), el = $("#sync"), who = $("#who");
   const list = p?.characters || [];
-  who.hidden = list.length < 2;
+  setMe(c?.name, c ? `Level ${c.level} ${c.class || ""} · WoW Forever` : "", c ? `/cutout/${encodeURIComponent(c.key)}.png` : null, list.length > 1);
+  who.onclick = null;
   if (list.length > 1) {
-    who.textContent = `${c.name} ▾`;
     who.onclick = () => {
       const i = list.findIndex(x => x.key === c.key);
       pathState.key = list[(i + 1) % list.length].key;
@@ -67,7 +156,7 @@ function pathHeader() {
   if (c) document.documentElement.style.setProperty("--class", CLASS_COLORS[c.classFile] || "#ffd100");
   const s = p?.sync;
   el.className = "sync " + (pathState.offline ? "bad" : s?.macReachable === false ? "" : "ok");
-  $("#synctext").textContent = pathState.offline ? "saved copy" : c ? `saved ${clock(c.savedAt * 1000)}` : "no save yet";
+  $("#synctext").textContent = pathState.offline ? "saved copy" : c ? clock(c.savedAt * 1000) : "no save yet";
   el.onclick = () => toast(pathState.offline ? "The mini is out of reach; this is the copy your phone kept." : s?.macReachable === false ? "MacBook asleep. This is the last save the mini copied." : "The game saves at logout and /reload.");
 }
 
@@ -130,9 +219,11 @@ function pathHTML() {
   const zones = c.zones || [], dungeons = c.dungeons || [];
   const d = c.day;
   return `
-  <div class="phead">
-    <div class="eyebrow">Next session · ${esc(c.displayName || c.name)} · level ${c.level} ${esc(c.class || "")}</div>
+  ${stage(`/cutout/${encodeURIComponent(c.key)}.png`, c.name, "small")}
+  <div class="card rise phead">
+    <span class="badge-live">Next session</span>
     <h1>${esc(plan?.title || "No path written yet")}</h1>
+    <div class="meta-row">${plan ? `<span class="m"><b>${plan.done}</b> of ${plan.total} done</span>` : ""}<span class="m"><b>${num(toLevel)}</b> xp to ${c.level + 1}</span>${c.zone ? `<span class="m">${esc(c.zone)}</span>` : ""}</div>
     ${plan?.summary ? `<p class="lede">${esc(plan.summary)}</p>` : ""}
     <div class="pstatus">${status ? `<div>${status}</div>` : ""}<div class="dim">${live}</div></div>
   </div>
@@ -148,6 +239,8 @@ function pathHTML() {
       <span class="pill">quest log <b>${c.logCount}</b></span>
     </div>
   </div>
+
+  ${changesCard()}
 
   ${plan ? `<div class="pprog"><div class="bar"><i style="width:${plan.total ? plan.done / plan.total * 100 : 0}%"></i></div><span>${plan.done} of ${plan.total} done</span></div>
   ${plan.steps.map(stepHTML).join("")}` : `<div class="card"><p class="muted">No path for ${esc(c.name)} yet. Write one below, or type <b>/fg plan</b> in game.</p></div>`}
@@ -169,7 +262,7 @@ function pathHTML() {
 
   ${d ? `<h2>${esc(dayName(d.day))}</h2><div class="stats">
     <div class="stat"><div class="v">${played(d.seconds)}</div><div class="k">played</div></div>
-    <div class="stat"><div class="v">${num(d.xp)}</div><div class="k">xp</div></div>
+    <div class="stat"><div class="v">${compact(d.xp)}</div><div class="k">xp</div></div>
     <div class="stat"><div class="v">${num(d.turnedIn)}</div><div class="k">quests</div></div>
     <div class="stat"><div class="v">${num(d.kills)}</div><div class="k">kills</div></div>
   </div>` : ""}
@@ -186,14 +279,16 @@ function pathHTML() {
 function renderPath(top) {
   const v = $("#view");
   pathHeader();
-  const html = pathHTML();
+  const view = location.hash.startsWith("#path/changes") ? "changes" : "path";
+  if (view !== pathState.view) { top = true; pathState.view = view; }
+  const html = view === "changes" ? changesHTML() : pathHTML();
   if (!top && html === pathState.shown) return;
   // keep what the reader opened or closed across a refresh
-  const open = [...v.querySelectorAll("details.pstep, details.pmore")].map(d => d.open);
+  const open = [...v.querySelectorAll("details.pstep, details.pmore, details.chgfold")].map(d => d.open);
   const y = window.scrollY;
   pathState.shown = html;
   v.innerHTML = html;
-  if (!top && open.length) v.querySelectorAll("details.pstep, details.pmore").forEach((d, i) => { if (open[i] != null) d.open = open[i]; });
+  if (!top && open.length) v.querySelectorAll("details.pstep, details.pmore, details.chgfold").forEach((d, i) => { if (open[i] != null) d.open = open[i]; });
   v.querySelectorAll(".how.has-more").forEach(h => h.addEventListener("click", () => h.classList.toggle("open")));
   const fresh = $("#freshpath", v);
   if (fresh) fresh.addEventListener("click", async () => {
