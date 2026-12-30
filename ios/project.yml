@@ -21,6 +21,10 @@ targets:
       - Shared
     dependencies:
       - target: CompanionWidget
+    entitlements:
+      path: Companion/Companion.entitlements
+      properties:
+        keychain-access-groups: ["$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion"]
     info:
       path: Companion/Info.plist
       properties:
@@ -28,6 +32,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CompanionHost: $(COMPANION_HOST)
+        CompanionHub: $(COMPANION_HUB)
+        CompanionKeychainGroup: $(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion
         UILaunchScreen:
           UIColorName: Night
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -50,6 +56,10 @@ targets:
     sources:
       - Widget
       - Shared
+    entitlements:
+      path: Widget/CompanionWidget.entitlements
+      properties:
+        keychain-access-groups: ["$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion"]
     info:
       path: Widget/Info.plist
       properties:
@@ -57,6 +67,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CompanionHost: $(COMPANION_HOST)
+        CompanionHub: $(COMPANION_HUB)
+        CompanionKeychainGroup: $(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSAppTransportSecurity:

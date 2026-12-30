@@ -2,6 +2,7 @@
 // wow-companion: one command for everything outside the game.
 //   wow-companion                 start the phone app (same as `serve`)
 //   wow-companion export [opts]   print your character as JSON for any AI (or a script)
+//   wow-companion connect         a code that connects your phone, at home or away
 //   wow-companion mcp             an MCP server on stdio: Claude, Codex, Cursor, Gemini ask about your character
 //   wow-companion install-addon   copy the addon into your WoW AddOns folder
 //   wow-companion where           which WoW folder and file it reads
@@ -32,6 +33,10 @@ const HELP = `WoW Companion ${VERSION}
       --days <n>                      journal days to include (3)
       --list                          the characters in the file
       --file <Companion.lua>          read this file instead of looking for it
+  wow-companion connect               a code that connects your phone, at home or away
+      --shots                         send your screenshots too (they can show other players' names and chat)
+      --chapters                      send your journal chapters too (they can quote other players)
+  wow-companion disconnect            delete everything stored online
   wow-companion mcp                   MCP server on stdio (tools: list_characters, get_character)
   wow-companion install-addon         copy the addon into Interface/AddOns
   wow-companion where                 the WoW folder and file it reads
@@ -57,6 +62,34 @@ function installAddon() {
   fs.rmSync(to, { recursive: true, force: true });
   fs.cpSync(path.join(here, "addon", "Companion"), to, { recursive: true });
   console.log(`Installed the addon to ${to}\nRestart WoW (or log out to the character screen and back in), then type /companion.`);
+}
+
+// --- the hosted app (cloud/): a code for the phone ----------------------------------------------------------------
+async function connect() {
+  const cloud = await import("./lib/cloud.mjs");
+  const old = cloud.settings(), hub = (process.env.COMPANION_HUB || old?.hub || "").replace(/\/$/, "");
+  if (!hub) throw new Error("The hosted app is not open yet. On your own network, run wow-companion and open the address it prints.");
+  const base = `http://127.0.0.1:${process.env.PORT || 4210}`;
+  const up = () => fetch(`${base}/api/characters`).then(r => r.ok && r.json()).catch(() => null);
+  const mine = !(await up());
+  if (mine) await import("./server.mjs");
+  let list = null;
+  for (let i = 0; i < 60 && !(list = await up())?.characters?.length; i++) await new Promise(r => setTimeout(r, 500));
+  if (!list?.characters?.length) throw new Error("No character yet. In game, type /companion save, then try again.");
+  let s = old?.token && old.hub === hub ? old : { hub, token: (await cloud.call(hub, "POST", "new")).token };
+  s = { ...s, shots: !!opt("shots"), chapters: !!opt("chapters") };
+  cloud.saveSettings(s);
+  console.log(`Sending ${list.characters.length} character(s)…`);
+  await cloud.publish(base, s, { force: true });
+  const { code, minutes } = await cloud.call(hub, "POST", "pair", { token: s.token });
+  console.log(`\n  On your phone, open ${hub}\n  and type this code:   ${code}\n\n  It works once, for ${minutes} minutes.${mine ? " Leave this window open while you play." : ""}`);
+}
+async function disconnect() {
+  const cloud = await import("./lib/cloud.mjs"), s = cloud.settings();
+  if (!s) return console.log("Not connected.");
+  await cloud.call(s.hub, "DELETE", "account", { token: s.token }).catch(e => { if (e.status !== 401) throw e; });
+  cloud.forget();
+  console.log("Deleted everything stored online. Your phone is disconnected.");
 }
 
 // --- MCP (2025-06-18 and earlier), newline-delimited JSON-RPC on stdio ------------------------------------------
@@ -141,6 +174,8 @@ function mcp() {
 try {
   if (cmd === "serve") await import("./server.mjs");
   else if (cmd === "export") await exportCmd();
+  else if (cmd === "connect") await connect();
+  else if (cmd === "disconnect") await disconnect();
   else if (cmd === "mcp") mcp();
   else if (cmd === "install-addon") installAddon();
   else if (cmd === "where") {

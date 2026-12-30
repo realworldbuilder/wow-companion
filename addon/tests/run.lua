@@ -62,6 +62,24 @@ check(ns.KeyFor(snap, { spell = 1079, name = "Rip" }, snap.guide) == "3", "guide
 check(ns.KeyFor(snap, { spell = 106785, name = "Swipe" }, snap.guide) == "5", "Cat Form wins over Bear for Swipe")
 check(ns.KeyFor(snap, { spell = 5487, name = "Bear Form" }, snap.guide) == "SHIFT-2", "Bear Form on Shift-2")
 
+-- the season and the week
+stub.fire("PLAYER_ENTERING_WORLD")
+stub.flush()
+local p = me.snapshot.progress
+check(stub.askedMaps, "asks the server for the season's maps")
+check(p and p.xp == 4200 and p.xpMax == 16800 and p.rested == 900 and p.maxLevel == 90, "xp, rested and the level cap")
+check(#p.vault == 3 and p.vault[1].kind == "dungeon" and p.vault[1].ilvl == 19 and p.vault[2].ilvl == nil and p.vault[3].kind == "raid", "vault rows, no PvP, an item level only where earned")
+check(p.resetAt and p.resetAt > p.at, "the weekly reset")
+check(p.mplus.score == 812 and p.mplus.key.level == 8 and p.mplus.key.name == "Skyreach", "rating and keystone")
+check(p.mplus.maps[1].level == 9 and p.mplus.maps[1].timed == false and p.mplus.maps[1].score == 210 and p.mplus.maps[2].level == nil, "season best: the higher key, marked over time")
+check(#p.lockouts == 1 and p.lockouts[1].killed == 1 and p.lockouts[1].total == 2 and p.lockouts[1].bosses[1].dead and not p.lockouts[1].bosses[2].dead, "one live lockout with its bosses")
+check(#p.renown == 2 and p.renown[1].level == 6 and not p.renown[1].locked and p.renown[2].locked and p.renown[2].how, "renown, and how to unlock the rest")
+check(#p.currencies == 1 and p.currencies[1].week == 45 and p.currencies[1].weekMax == 90 and p.currencies[1].group == "Midnight" and p.currencies[1].max == nil, "currencies with their weekly cap")
+check(p.currenciesHidden == 1, "a collapsed currency group is counted, not opened")
+check(#p.professions == 2 and p.professions[1].tier == "Midnight Skinning" and p.professions[1].primary and not p.professions[2].primary, "professions")
+check(#p.quests == 1 and p.quests[1].zone == "Eversong Woods" and p.quests[1].campaign and p.quests[1].done and p.quests[1].goals[1].done, "quest log without hidden trackers")
+check(p.collections.pets == 12 and p.collections.toys == 4, "collections")
+
 -- the evening
 stub.map = { 52, "Westfall" }
 stub.fire("ZONE_CHANGED_NEW_AREA")
@@ -156,11 +174,16 @@ check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion help"
 stub.slash("/comp help")
 check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion snap", 1, true) ~= nil
   or DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion ", 1, true) ~= nil, "help lists /companion commands")
-check(SLASH_COMPANION1 == "/companion" and SLASH_COMPANION2 == "/comp" and ns.VERSION == "0.2.0" and ns.SITE == "Companion app", "names")
+check(SLASH_COMPANION1 == "/companion" and SLASH_COMPANION2 == "/comp" and ns.VERSION == "0.3.0" and ns.SITE == "Companion app", "names")
 check(RPSpecDB == nil, "no RPSpecDB global")
 -- logging out: the client says spec 0 again; the good snapshot must survive
-stub.specReady = false
+stub.specReady, stub.leaving = false, true
 stub.fire("PLAYER_LOGOUT")
+stub.specReady = true
+stub.fire("PLAYER_LOGOUT") -- and with the spec still known but everything else empty
+local kept = me.snapshot.progress
+check(kept.xpMax == 16800 and kept.xp == 4200 and kept.money == 1234567 and kept.zone == "Westfall", "logging out keeps the last xp, gold and zone")
+check(#kept.vault == 3 and #kept.renown == 2 and #kept.currencies == 1 and #kept.professions == 2 and #kept.quests == 1 and kept.mplus.key and #kept.lockouts == 1, "and every list")
 check(me.snapshot.character.spec and me.snapshot.character.spec.id == 103, "the logout keeps the last good snapshot")
 
 for _, line in ipairs(DEFAULT_CHAT_FRAME.lines) do

@@ -227,7 +227,90 @@ C_Map = {
 function GetZoneText() return stub.map[2] end
 function GetAchievementInfo(id) return id, "Level 20", 10, true, nil, nil, nil, "Reach level 20." end
 function GetDifficultyInfo() return "Normal" end
-C_QuestLog = { GetTitleForQuestID = function(id) return "Quest " .. id end }
+
+-- The season and the week (Progress.lua). stub.leaving: the client answers empty while logging out.
+stub.leaving = false
+local function live(v) if not stub.leaving then return v end end
+Enum = { WeeklyRewardChestThresholdType = { Activities = 1, RankedPvP = 2, Raid = 3, World = 6 } }
+function UnitXP() return stub.leaving and 0 or 4200 end
+function UnitXPMax() return stub.leaving and 0 or 16800 end
+function GetXPExhaustion() return live(900) end
+function GetMaxLevelForPlayerExpansion() return 90 end
+function GetExpansionLevel() return 11 end
+function GetMoney() return stub.leaving and 0 or 1234567 end
+function GetRealZoneText() return stub.leaving and "" or stub.map[2] end
+function GetSubZoneText() return "" end
+function GetBindLocation() return "Silvermoon City" end
+C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return live(3 * 86400) end }
+C_WeeklyRewards = {
+  GetActivities = function()
+    if stub.leaving then return {} end
+    return {
+      { type = 1, index = 1, id = 11, threshold = 1, progress = 2, level = 7 },
+      { type = 1, index = 2, id = 12, threshold = 4, progress = 2, level = 0 },
+      { type = 3, index = 1, id = 31, threshold = 2, progress = 0, level = 0 },
+      { type = 2, index = 1, id = 21, threshold = 1, progress = 0, level = 0 }, -- PvP: left out
+    }
+  end,
+  GetExampleRewardItemHyperlinks = function() return "|Hitem:990001::::|h[x]|h" end,
+  HasAvailableRewards = function() return live(false) end,
+}
+C_ChallengeMode = {
+  GetOverallDungeonScore = function() return live(812) end,
+  GetMapTable = function() return live({ 501, 502 }) or {} end,
+  GetMapUIInfo = function(id) return ({ [501] = "Windrunner Spire", [502] = "Skyreach" })[id], id, 1800, 134400 end,
+}
+C_MythicPlus = {
+  RequestMapInfo = function() stub.askedMaps = true end, RequestRewards = function() end,
+  GetCurrentSeason = function() return 17 end,
+  GetOwnedKeystoneLevel = function() return live(8) end, GetOwnedKeystoneChallengeMapID = function() return live(502) end,
+  GetSeasonBestForMap = function(id)
+    if id == 501 then return { level = 7, durationSec = 1500 }, { level = 9, durationSec = 2100 } end -- a higher key, over time
+  end,
+  GetSeasonBestAffixScoreInfoForMap = function(id) if id == 501 then return {}, 210 end end,
+}
+function RequestRaidInfo() end
+function GetNumSavedInstances() return live(2) end
+function GetSavedInstanceInfo(i)
+  if i == 1 then return "The Voidspire", 1, 86400, 15, true, false, 0, true, 30, "Heroic", 2, 1 end
+  return "Old raid", 2, 0, 14, false, false, 0, true, 30, "Normal", 8, 8 -- expired: not locked
+end
+function GetSavedInstanceEncounterInfo(_, b) return "Boss " .. b, 0, b == 1 end
+C_MajorFactions = {
+  GetMajorFactionIDs = function() return live({ 1, 2 }) or {} end,
+  GetMajorFactionData = function(id)
+    if id == 1 then return { name = "Silvermoon Court", isUnlocked = true, renownLevel = 6, maxLevel = 20, renownReputationEarned = 1500, renownLevelThreshold = 2500, uiPriority = 1 } end
+    return { name = "The Singularity", isUnlocked = false, unlockDescription = "Play the campaign.", renownLevel = 0, maxLevel = 20, renownReputationEarned = 0, renownLevelThreshold = 2500, uiPriority = 2 }
+  end,
+}
+C_CurrencyInfo = {
+  GetCurrencyListSize = function() return stub.leaving and 0 or 4 end,
+  GetCurrencyListInfo = function(i)
+    return ({
+      { name = "Midnight", isHeader = true, isHeaderExpanded = true },
+      { name = "Crests", currencyID = 77, quantity = 45, iconFileID = 134400, maxWeeklyQuantity = 90, quantityEarnedThisWeek = 45, maxQuantity = 0, quality = 3 },
+      { name = "Unused", currencyID = 78, quantity = 1, isTypeUnused = true },
+      { name = "Legacy", isHeader = true, isHeaderExpanded = false },
+    })[i]
+  end,
+}
+function GetProfessions() if not stub.leaving then return 1, nil, nil, 4, nil end end
+function GetProfessionInfo(i)
+  if i == 1 then return "Skinning", 134366, 40, 100, 1, 0, 393, 5, 0, 0, "Midnight Skinning" end
+  return "Fishing", 136245, 1, 300, 1, 0, 356, 0, 0, 0, "Midnight Fishing"
+end
+C_QuestLog = {
+  GetTitleForQuestID = function(id) return "Quest " .. id end,
+  GetNumQuestLogEntries = function() if stub.leaving then return 0, 0 end return 3, 2 end,
+  GetInfo = function(i)
+    return ({ { title = "Eversong Woods", isHeader = true }, { title = "The Sunwell calls", questID = 9001, campaignID = 5, isHeader = false },
+      { title = "Tracker", questID = 9002, isHidden = true, isHeader = false } })[i]
+  end,
+  ReadyForTurnIn = function() return true end,
+  GetQuestObjectives = function() return { { text = "3/3 Wards lit", finished = true } } end,
+}
+C_PetJournal = { GetNumPets = function() return 200, 12 end }
+C_ToyBox = { GetNumLearnedDisplayedToys = function() return 4 end }
 
 -- Driving the client -------------------------------------------------------------------------------------------
 function stub.fire(event, ...)

@@ -3,7 +3,7 @@
 -- game tells it and writes it into SavedVariables, where the Companion app picks it up.
 local addonName, ns = ...
 
-ns.VERSION = "0.2.0"
+ns.VERSION = "0.3.0"
 ns.SCHEMA = 1
 ns.SITE = "Companion app"
 ns.failedEvents = {}

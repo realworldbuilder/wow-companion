@@ -1,6 +1,6 @@
 {
   "name": "wow-companion",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Your World of Warcraft character on your phone, and in your AI: keybinds, talents, gear, spec guide and journal from one addon.",
   "type": "module",
   "bin": { "wow-companion": "companion.mjs" },

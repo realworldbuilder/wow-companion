@@ -79,7 +79,7 @@ ent = {
     "application-identifier": want,
     "com.apple.developer.team-identifier": team,
     "get-task-allow": bool(pe.get("get-task-allow", False)),
-    "keychain-access-groups": [want],
+    "keychain-access-groups": [want.removesuffix(".widget")],
 }
 plistlib.dump(ent, open(sys.argv[3], "wb"))
 PY
