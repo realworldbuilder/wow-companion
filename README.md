@@ -78,7 +78,7 @@ npx github:realworldbuilder/altstar export --only talents,keybinds    # --list, 
   a warning for any step that is not on a key. Guides are one Lua file each in `addon/Altstar/Guides/`
   (Feral Druid, Marksmanship Hunter so far; pull requests welcome). After editing one, run
   `lua tools/export-guides.lua` so the app has it for older snapshots.
-- **Journal:** levels, zones, bosses, deaths, mounts, notes, screenshots and (with roleplay on) what you say aloud.
+- **Journal:** levels, zones, bosses, deaths, mounts, epic loot, notes, screenshots and (with roleplay on) what you say aloud.
   Add a note from the phone; "Write the chapter" has [Claude Code](https://claude.com/claude-code) write ~150 words
   in your character's voice from the newest day.
 
@@ -93,7 +93,8 @@ npx github:realworldbuilder/altstar export --only talents,keybinds    # --list, 
 | `/altstar photo` | a screenshot with the UI hidden: the phone's hero picture |
 | `/altstar mog` | the look code |
 | `/altstar rp on\|off`, `rp party on\|off`, `rp everyone on\|off` | record /say /emote /yell as the journal's chat: your own lines, replies within a scene (2 min after you speak, 1 min after a kept reply) and lines that name you; `everyone` keeps all of earshot; `party` adds the group |
-| `/altstar shots on\|off`, `journal on\|off` | pictures at level ups and marks; the journal itself |
+| `/altstar shots on\|off`, `shots clean on\|off` | all automatic pictures (level ups, bosses, marks); the clean ones only (new zones, mounts, epic loot, deaths), which fade the UI out for a moment |
+| `/altstar journal on\|off` | the journal itself |
 
 The addon only reads what the game tells it, stores plain values, never secret values, never whispers, never touches
 the combat log or a protected API, and has no network access. WoW writes addon files only on `/reload` and logout,

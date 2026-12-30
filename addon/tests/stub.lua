@@ -23,6 +23,8 @@ function Widget:CreateTexture() return Widget.new("Texture") end
 function Widget:CreateFontString() return Widget.new("FontString") end
 function Widget:Show() self.shown = true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
 function Widget:Hide() self.shown = false end
+function Widget:SetAlpha(a) self.alpha = a end
+function Widget:GetAlpha() return self.alpha or 1 end
 function Widget:IsShown() return self.shown end
 function Widget:SetShown(v) self.shown = v and true or false end
 function Widget:GetStringHeight() return 14 end
@@ -40,7 +42,8 @@ C_Timer = { After = function(_, fn) table.insert(stub.timers, fn) end }
 function InCombatLockdown() return stub.combat end
 function IsMacClient() return true end
 function ReloadUI() stub.reloaded = true end
-function Screenshot() stub.screenshots = stub.screenshots + 1 end
+function Screenshot() stub.screenshots = stub.screenshots + 1; stub.shotAlpha = UIParent:GetAlpha() end
+LOOT_ITEM_SELF, LOOT_ITEM_PUSHED_SELF, LOOT_ITEM = "You receive loot: %s.", "You receive item: %s.", "%s receives loot: %s."
 -- the client's uptime clock does not move unless the test moves it (chat dedupe reads it)
 stub.gameTime = 1000
 function GetTime() return stub.gameTime end
@@ -187,6 +190,7 @@ C_Item = {
   GetDetailedItemLevelInfo = function(x)
     for _, g in pairs(GEAR) do if type(x) == "string" and x:find(tostring(g[1]), 1, true) then return g[4] end end
   end,
+  GetItemQualityByID = function(id) return ({ [19019] = 5, [2589] = 1, [18803] = 4 })[id] end,
   GetItemIconByID = function() return 134414 end,
 }
 
