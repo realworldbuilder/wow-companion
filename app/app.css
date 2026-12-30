@@ -228,7 +228,8 @@ a.aside { color: var(--gold); padding: 14px 0 14px 14px; margin-block: -14px; }
 .learned { color: var(--good); } .next { color: var(--gold); } .later { color: var(--dim); }
 
 /* --- Journal -------------------------------------------------------------------------------------------------- */
-.compose textarea { width: 100%; min-height: 80px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 14px; color: var(--text); padding: 11px; font: 15px/1.5 var(--prose); resize: vertical; }
+.compose textarea { width: 100%; min-height: 80px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 14px; color: var(--text); padding: 11px; font: 16px/1.5 var(--prose); resize: vertical; }
+.compose textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }   /* 16px above: iPhone zooms the page into smaller fields */
 .chapter { font: 16px/1.65 var(--prose); white-space: pre-line; color: var(--text); margin-top: 8px; }
 .chapter.empty { color: var(--muted); font-style: italic; }
 .chapter p { margin: 0 0 13px; white-space: normal; } .chapter p:last-child { margin-bottom: 0; }

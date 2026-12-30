@@ -7,7 +7,7 @@ Your World of Warcraft character on your phone and in your AI. Public repo (MIT)
   the MCP server (`lib/agent.mjs`), the Forever Path (`lib/forever.mjs`, `tools/forever.py`) and Rambleon chapters
   (`lib/stories.mjs`).
 - `app/`: the web app (vanilla JS, hash-routed tabs: Path (Forever) or Week (retail, `app/week.js`; the tab id stays `path`), Character, Build, Armory (the tab id stays `keys`: the game's character screen with the model in 3D from `lib/model3d.mjs`, and the spellbook), Guide, Journal).
-- `ios/`: the native iPhone app (SwiftUI shell: native tab bar, native Character page, each other tab a WKWebView on
+- `ios/`: the native iPhone app (SwiftUI shell: its own docked tab bar, native Character page, each other tab a WKWebView on
   `/?app=1&c=<key>#<tab>`; Home and Lock Screen widgets). `ios/README.md` covers building.
 - `cloud/`: the hosted app (`cloud/README.md`): `hub.mjs` stores what `lib/cloud.mjs` publishes; pairing page `app/pair.js`. Live at
   https://altstar.nethead-web.workers.dev; deploying is by hand (`cloud/README.md`).
@@ -18,7 +18,7 @@ Your World of Warcraft character on your phone and in your AI. Public repo (MIT)
 
 - **Design**: follow `DESIGN.md` ("night elf at dusk"). Tokens live in `app/app.css` `:root`, mirrored in
   `ios/Shared/API.swift`. Change both together. Screenshot every tab at phone size before calling a visual change
-  done (`tools/shoot.mjs`).
+  done (`tools/shoot.mjs`; the iPhone app: `ios/screens.sh`).
 - **No Blizzard branding**: game icons and the player's own character renders are fine; logos and UI art are not.
 - **Web changes need no reinstall**: the iPhone app loads the web tabs live (app.js/app.css cache 5 minutes).
   Native changes (Swift, Info.plist, fonts) need a new build on the phone.

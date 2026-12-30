@@ -1,7 +1,7 @@
 # altstar for iPhone
 
-A native shell for the altstar server: your character on a home page, the full app (Build, Keys, Guide,
-Journal, Path) in a second tab, and **widgets** for the Home Screen, Lock Screen and StandBy that keep your character,
+A native shell for the altstar server: your character on a native page, every other tab (Path or Week, Build, Armory,
+Guide, Journal) as the web app, and **widgets** for the Home Screen, Lock Screen and StandBy that keep your character,
 level, XP and zone in view all day.
 
 - `cp Signing.xcconfig.example Signing.xcconfig`, fill in your Team ID, the address of the computer running
@@ -21,3 +21,9 @@ level, XP and zone in view all day.
 - Widgets refresh about every 15 minutes and whenever the app opens; long-press a widget → Edit Widget to follow a
   different character. They keep the last good read when the computer is out of reach.
 - Debug builds launched with `-widgetShots` render every widget size to `Documents/shots/` for checking the look.
+- **The frame.** The app draws its own docked tab bar: the system one folds a sixth tab into "More", which puts a second bar
+  on top of the page. The web pages fill the screen and get the status bar's height as `--safe-top`; letting the web view
+  add insets as well pushes the page down.
+- `./screens.sh [out] [testForever|testRetail]` uses the app on a simulator (needs Node): every tab scrolled, typed in and
+  come back to, a picture of each step, and a failure if the top bar moves. GitHub runs it on every pull request, and the
+  pictures are kept with the run.

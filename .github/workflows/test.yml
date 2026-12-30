@@ -39,13 +39,6 @@ jobs:
       - run: brew install xcodegen
       - run: cd ios && ./generate.sh && ./screens.sh /tmp/screens ${{ matrix.walk }}
       - if: always()
-        run: |
-          sed "s/^/BAR new /" /tmp/screens/bars.txt
-          for f in /tmp/screens/*.png; do
-            sips -Z 760 -s format jpeg -s formatOptions 45 "$f" --out /tmp/x.jpg >/dev/null
-            echo "PIC new-$(basename "$f" .png)"; base64 -i /tmp/x.jpg | fold -w 4000 | sed 's/^/B64 /'
-          done
-      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screens-${{ matrix.walk }}
