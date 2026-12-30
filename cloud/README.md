@@ -18,7 +18,7 @@ another player keeps the killer's name, because the add-on does not say whether 
 A code has 8 characters, works once and lasts 10 minutes. The computer's token writes; a phone's token only reads,
 disconnects itself or deletes the account. Limits: 6 MB a file, 80 MB an account. Erased after 180 days unused.
 
-## Put it online (once)
+## Put it online (once; done 29 Dec 2026, https://wow-companion.nethead-web.workers.dev)
 
     cd cloud && npx wrangler@4 login
     npx wrangler@4 d1 create wow-companion          # put the id it prints in wrangler.jsonc

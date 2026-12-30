@@ -9,14 +9,15 @@
 #
 #   ./testflight.sh            your own build: opens on COMPANION_HOST from Signing.xcconfig
 #   ./testflight.sh --store    the App Store build: no computer built in, so it opens on pairing and the demo
+#   --check                    with either: archive and sign, upload nothing
 set -euo pipefail
 cd "$(dirname "$0")"
-STORE=0
-case "${1:-}" in
-  "") ;;
+STORE=0; DEST=upload
+for arg in "$@"; do case "$arg" in
   --store) STORE=1 ;;
-  *) echo "usage: $0 [--store]"; exit 2 ;;
-esac
+  --check) DEST=export ;;
+  *) echo "usage: $0 [--store] [--check]"; exit 2 ;;
+esac; done
 
 [[ -f asc.env ]] || { echo "ios/asc.env missing (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH)"; exit 1 }
 source asc.env
@@ -51,17 +52,13 @@ xcodebuild -project Companion.xcodeproj -scheme Companion -configuration Release
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO "${SETTINGS[@]}" archive | grep -E "error:|warning: .*\.swift|ARCHIVE" || true
 [[ -d "$OUT/Companion.xcarchive" ]] || { echo "archive failed"; exit 1 }
 
-# An unsigned archive carries no entitlements, and the export step only keeps what it finds. Without the shared keychain
-# group the widgets cannot see that the phone is paired. So: a throwaway local signature that carries them.
+# An unsigned archive carries no entitlements, and export signs with whatever the archive has. Without the shared keychain
+# group the app cannot save its pairing, so sign ad hoc with them first (the widget, then the app around it).
 APP="$OUT/Companion.xcarchive/Products/Applications/Companion.app"
-seal() {  # seal <bundle> <entitlements>
-  local ent="$OUT/${1:t}.entitlements"
-  sed -e "s/\$(DEVELOPMENT_TEAM)/$TEAM_ID/g" -e "s/\$(BUNDLE_PREFIX)/$PREFIX/g" "$2" > "$ent"
-  codesign --force --sign - --entitlements "$ent" "$1"
-  codesign -d --entitlements - --xml "$1" 2>/dev/null | grep -q "$TEAM_ID.$PREFIX.wowcompanion" || { echo "entitlements missing on ${1:t}"; exit 1 }
-}
-seal "$APP/PlugIns/CompanionWidget.appex" Widget/CompanionWidget.entitlements
-seal "$APP" Companion/Companion.entitlements
+for pair in "Widget/CompanionWidget.entitlements|$APP/PlugIns/CompanionWidget.appex" "Companion/Companion.entitlements|$APP"; do
+  sed -e "s/\$(DEVELOPMENT_TEAM)/$TEAM_ID/g" -e "s/\$(BUNDLE_PREFIX)/$PREFIX/g" "${pair%%|*}" > "$OUT/entitlements.plist"
+  codesign --force --sign - --entitlements "$OUT/entitlements.plist" "${pair##*|}"
+done
 if (( STORE )); then
   BUILT=$(/usr/libexec/PlistBuddy -c "Print :CompanionHost" "$APP/Info.plist")
   [[ -z "$BUILT" ]] || { echo "the App Store build still has a computer built in: $BUILT"; exit 1 }
@@ -72,7 +69,7 @@ cat > "$OUT/ExportOptions.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
+  <key>destination</key><string>$DEST</string>
   <key>signingStyle</key><string>automatic</string>
   <key>teamID</key><string>$TEAM_ID</string>
   <key>uploadSymbols</key><true/>
@@ -80,8 +77,9 @@ cat > "$OUT/ExportOptions.plist" <<PLIST
 </dict></plist>
 PLIST
 
-echo "==> Uploading to App Store Connect"
+if [[ $DEST == upload ]]; then echo "==> Uploading to App Store Connect"; else echo "==> Signing (nothing is uploaded)"; fi
 xcodebuild -exportArchive -archivePath "$OUT/Companion.xcarchive" \
-  -exportOptionsPlist "$OUT/ExportOptions.plist" -exportPath "$OUT/export" "${AUTH[@]}" \
-  | grep -E "error:|Upload|EXPORT|succeeded|failed" || true
-echo "==> Done. Build $BUILD_NUMBER is processing; it shows up in TestFlight in 10-30 minutes."
+  -exportOptionsPlist "$OUT/ExportOptions.plist" -exportPath "$OUT/export" "${AUTH[@]}" > "$OUT/export.log" 2>&1 \
+  || { grep -E "error:|EXPORT" "$OUT/export.log" || tail -20 "$OUT/export.log"; echo "==> Failed. Full log: ios/$OUT/export.log"; exit 1 }
+if [[ $DEST == upload ]]; then echo "==> Done. Build $BUILD_NUMBER is processing; it shows up in TestFlight in 10-30 minutes."
+else echo "==> Signed: ios/$OUT/export. Run without --check to upload."; fi

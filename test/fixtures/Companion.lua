@@ -1467,6 +1467,111 @@ Cunning: Master's Call",
 					["strength"] = 95,
 					["versatility"] = 0,
 				},
+				["progress"] = {
+					["at"] = 1795666160,
+					["collections"] = {
+						["pets"] = 212,
+						["toys"] = 38,
+					},
+					["currencies"] = {
+						[1] = {
+							["group"] = "Midnight",
+							["have"] = 640,
+							["icon"] = 134400,
+							["id"] = 9201,
+							["name"] = "Voidlight Marl",
+							["quality"] = 3,
+						},
+					},
+					["currenciesHidden"] = 0,
+					["hearth"] = "Silvermoon City",
+					["maxLevel"] = 90,
+					["money"] = 48213377,
+					["professions"] = {
+						[1] = {
+							["icon"] = 134366,
+							["max"] = 100,
+							["name"] = "Skinning",
+							["primary"] = true,
+							["rank"] = 40,
+							["tier"] = "Midnight Skinning",
+						},
+						[2] = {
+							["icon"] = 136245,
+							["max"] = 100,
+							["name"] = "Fishing",
+							["rank"] = 12,
+							["tier"] = "Midnight Fishing",
+						},
+					},
+					["questCount"] = 3,
+					["quests"] = {
+						[1] = {
+							["campaign"] = true,
+							["done"] = true,
+							["goals"] = {
+								[1] = {
+									["done"] = true,
+									["text"] = "6/6 Wards mended",
+								},
+							},
+							["id"] = 9101,
+							["title"] = "Light on the Border",
+							["zone"] = "Eversong Woods",
+						},
+						[2] = {
+							["goals"] = {
+								[1] = {
+									["text"] = "Lightbloom samples gathered: 5/8",
+								},
+								[2] = {
+									["done"] = true,
+									["text"] = "Speak with the keeper",
+								},
+							},
+							["id"] = 9102,
+							["title"] = "What the Roots Remember",
+							["zone"] = "Eversong Woods",
+						},
+						[3] = {
+							["goals"] = {
+								[1] = {
+									["text"] = "Lynxes calmed: 2/6",
+								},
+							},
+							["id"] = 9103,
+							["title"] = "Lynx on the Loose",
+							["zone"] = "Eversong Woods",
+						},
+					},
+					["renown"] = {
+						[1] = {
+							["have"] = 1500,
+							["id"] = 1,
+							["level"] = 6,
+							["max"] = 20,
+							["name"] = "Silvermoon Court",
+							["need"] = 2500,
+							["order"] = 1,
+						},
+						[2] = {
+							["have"] = 0,
+							["how"] = "Continue the campaign to meet them.",
+							["id"] = 2,
+							["level"] = 0,
+							["locked"] = true,
+							["max"] = 20,
+							["name"] = "The Singularity",
+							["need"] = 2500,
+							["order"] = 2,
+						},
+					},
+					["rested"] = 84200,
+					["subzone"] = "Tranquillien",
+					["xp"] = 318400,
+					["xpMax"] = 526000,
+					["zone"] = "Eversong Woods",
+				},
 				["takenAt"] = 1795666160,
 				["talents"] = {
 					["hero"] = "Dark Ranger",

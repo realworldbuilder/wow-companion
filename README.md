@@ -24,6 +24,18 @@ your computer shows it on your phone, and an MCP server lets Claude, ChatGPT, Co
    It prints `http://<your computer>:4210`. Open that on your phone on the same Wi-Fi (or over Tailscale), then
    Share → Add to Home Screen.
 
+### Away from home (early)
+
+`connect` publishes a copy of your characters to a hosted app and prints a code for your phone. It is optional, other
+players' chat and names are removed first ([privacy](https://realworldbuilder.github.io/wow-companion/privacy.html)),
+and `disconnect` deletes everything. It is not open to everyone yet, so it asks for the address of a hub:
+
+```bash
+COMPANION_HUB=<address> npx github:realworldbuilder/wow-companion connect
+```
+
+To run your own hub, see [`cloud/README.md`](cloud/README.md).
+
 WoW in an unusual folder? `COMPANION_WOW="D:\Games\World of Warcraft\_retail_"`.
 
 ## Your AI

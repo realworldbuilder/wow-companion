@@ -16,13 +16,15 @@ Checked against Apple's pages on 30 December 2026. Sources are at the end.
 ## Only the account holder can do these
 
 1. **Choose a name.** Blizzard's own app is on the App Store as "WoW Companion", so that name is taken, and "WoW" is
-   Blizzard's trademark (5.2.1). Pick a name and icon that do not lean on either. The bundle ID can stay.
+   Blizzard's trademark (5.2.1). Pick a name and icon that do not lean on either, and settle the
+   bundle ID too, before creating the app record: Apple does not let a bundle ID change after the first upload. Then create
+   the record in App Store Connect; there is none yet, and only the account holder can.
 2. **Decide on the game art.** The app shows Blizzard's icons (from Wowhead) and character renders. Apple can ask for
    proof that you may use them (5.2.1, 5.2.2). Read Blizzard's and Wowhead's terms before submitting.
 3. **Deploy the hub** from the merged code, open it on a phone and check that code `DEMO` shows the demo character. It has to
    stay up during review.
 4. **Merge the privacy page** so the public address matches the app.
-5. **Upload** with Xcode 26 or later: `./testflight.sh --store`. Try that build from TestFlight on a phone that has never
+5. **Upload** with Xcode 26 or later: `./testflight.sh --store` (add `--check` first to sign without uploading). Try that build from TestFlight on a phone that has never
    had the app: demo, pair by code, widget, delete.
 6. **App Store Connect, App Information:** category, age rating questions, content rights (it shows third-party content),
    EU trader status.
