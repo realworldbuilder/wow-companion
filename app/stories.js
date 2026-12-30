@@ -69,11 +69,18 @@ function drawSlide() {
   el.innerHTML = `<div class="st-bg">${bg ? `<img src="${esc(bg)}" alt="">` : ""}</div>
     <div class="st-top"><div class="st-bars">${slides.map((_, i) => `<i><b style="width:${i < story.at ? 100 : 0}%"></b></i>`).join("")}</div>
       <div class="st-head"><span class="avatar">${esc(c.name[0])}</span><span class="st-who"><b>${esc(c.name)}</b><span>${esc([`Level ${c.level ?? "?"} ${c.class || ""}`, whenOf(m)].filter(Boolean).join(" · "))}</span></span>
-      <button type="button" class="st-x" aria-label="Close">✕</button></div></div>
+      <button type="button" class="st-share" aria-label="Share this slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H6v10h12v-10h-2"/></svg></button><button type="button" class="st-x" aria-label="Close">✕</button></div></div>
     <div class="st-stage">${shot ? `<div class="st-shot"><img src="${esc(shot)}" alt=""></div>` : c.cutout ? `<img class="st-art" src="${esc(c.cutout)}" alt="" onload="this.style.setProperty('--shift', (50 - faceX(this) * 100) * .8 + '%')">` : `<div class="st-initial">${esc(c.name[0])}</div>`}</div>
     <div class="st-t" aria-live="polite"><span class="kicker">${esc(kick)}</span><h2>${esc(m.title)}</h2>${m.text ? `<p>${esc(m.text)}</p>` : ""}${button ? `<button type="button" class="btn gold st-go">${button}</button>` : ""}</div>`;
   face($(".st-head .avatar", el), c.cutout);
   $(".st-x", el).onclick = () => closeStories();
+  const share = $(".st-share", el);
+  share.onclick = async () => {                                         // the story waits while the share sheet is up
+    const box = $(".st-shot", el);
+    share.disabled = story.held = true;
+    await shareSlide({ c, m, kick, shot, bg, box: box && { w: box.clientWidth, h: box.clientHeight } });
+    share.disabled = story.held = false;
+  };
   const go = $(".st-go", el);
   if (go) go.onclick = () => m.kind === "chapter" ? readChapter(c) : openPath(c);
   const next = slides[story.at + 1]?.shot; if (next) new Image().src = next;

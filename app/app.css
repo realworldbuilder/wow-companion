@@ -502,6 +502,8 @@ a.chgcard:active { background: var(--surface-2); }
 .st-head { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .st-who { flex: 1; min-width: 0; line-height: 1.25; } .st-who b { display: block; font: 700 17px var(--display); } .st-who span { font-size: 13px; color: rgba(244, 241, 250, .85); }
 .st-x { width: 44px; height: 44px; margin-right: -8px; font-size: 19px; }
+.st-share { width: 44px; height: 44px; margin-right: -8px; display: grid; place-items: center; } .st-share[disabled] { opacity: .5; }
+.st-share svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .st-stage { position: relative; z-index: -2; flex: 1 1 0; min-height: 190px; }
 /* one size and place on every slide, whatever the words need: nothing jumps between taps */
 .st-art { position: absolute; left: 50%; top: 0; height: 66svh; max-width: none; transform: translateX(calc(-50% + var(--shift, 0%))); filter: drop-shadow(0 10px 26px rgba(0, 0, 0, .55)); }

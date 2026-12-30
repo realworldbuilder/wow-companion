@@ -43,6 +43,8 @@ targets:
         # The companion server is plain http on your own network or tailnet.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        # "Save Image" in the share sheet; without this line iOS closes the app
+        NSPhotoLibraryAddUsageDescription: Companion saves a story picture to your photos when you choose Save Image.
         NSLocalNetworkUsageDescription: Companion reads your character from the WoW Companion app on your computer.
     settings:
       base:
