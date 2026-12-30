@@ -311,12 +311,16 @@ extension Color {
     static let line = Color(red: 222 / 255, green: 210 / 255, blue: 255 / 255).opacity(0.08)
     static let line2 = Color(red: 222 / 255, green: 210 / 255, blue: 255 / 255).opacity(0.17)
     static let ember = Color(red: 255 / 255, green: 154 / 255, blue: 77 / 255)
+    static let ink = Color(red: 244 / 255, green: 241 / 255, blue: 250 / 255)          // --text
+    static let onGold = Color(red: 35 / 255, green: 20 / 255, blue: 5 / 255)
     static let muted = Color(red: 171 / 255, green: 163 / 255, blue: 191 / 255)
     static let gold = Color(red: 245 / 255, green: 196 / 255, blue: 81 / 255)
     static let goldHi = Color(red: 1, green: 231 / 255, blue: 163 / 255)
     static let goldLo = Color(red: 201 / 255, green: 138 / 255, blue: 34 / 255)
     static let violet = Color(red: 143 / 255, green: 92 / 255, blue: 1)
     static let violetHi = Color(red: 199 / 255, green: 162 / 255, blue: 1)
+
+    static let goldFill = LinearGradient(stops: [.init(color: .goldHi, location: 0), .init(color: .gold, location: 0.45), .init(color: .goldLo, location: 1)], startPoint: .top, endPoint: .bottom)
 
     static func quality(_ q: String?) -> Color {
         switch q?.lowercased() {
@@ -328,6 +332,27 @@ extension Color {
         case "artifact", "heirloom": return Color(hex: "#e6cc80")
         default: return .white
         }
+    }
+}
+
+extension Font {
+    /// Cinzel (OFL, bundled in the app and the widgets): names and titles, as on the web app. Falls back to the system font if it is missing.
+    static func cinzel(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .custom("Cinzel", size: size).weight(weight) }
+}
+
+/// The altstar star, the same curve as the app icon (app/icon.html).
+struct Star: Shape {
+    func path(in r: CGRect) -> Path {
+        let s = min(r.width, r.height) / 136, x0 = r.midX, y0 = r.midY       // the icon's star is 136 across
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x0 + x * s, y: y0 + y * s) }
+        var path = Path()
+        path.move(to: p(0, -68))
+        path.addCurve(to: p(68, 0), control1: p(5, -24), control2: p(24, -5))
+        path.addCurve(to: p(0, 68), control1: p(24, 5), control2: p(5, 24))
+        path.addCurve(to: p(-68, 0), control1: p(-5, 24), control2: p(-24, 5))
+        path.addCurve(to: p(0, -68), control1: p(-24, -5), control2: p(-5, -24))
+        path.closeSubpath()
+        return path
     }
 }
 

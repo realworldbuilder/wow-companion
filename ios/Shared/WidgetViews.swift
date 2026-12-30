@@ -31,9 +31,11 @@ extension Snap {
         let list = try await Server.characters()
         guard let pick = Server.pick(list, key: id) else { throw URLError(.fileDoesNotExist) }
         let d = try await Server.character(pick.key)
-        let f = d.model.forever
+        let f = d.model.forever, p = d.model.progress                 // a Forever character fills the first, a retail one the second
+        let levelling = d.level ?? 0 < p?.maxLevel ?? 999
         var s = Snap(key: d.key, name: d.name, line: d.line ?? "", level: d.level, color: d.color, ilvl: d.ilvl,
-                     xp: f?.xp, xpMax: f?.xpMax, zone: f?.zone, subzone: f?.subzone, money: f?.money, plan: f?.plan?.title,
+                     xp: f?.xp ?? (levelling ? p?.xp : nil), xpMax: f?.xpMax ?? (levelling ? p?.xpMax : nil),
+                     zone: f?.zone ?? p?.zone, subzone: f?.subzone, money: f?.money ?? p?.money, plan: f?.plan?.title,
                      takenAt: d.takenAt)
         s.recent = (d.model.journal?.first?.entries ?? []).filter { $0.quote != true }.prefix(3).compactMap { $0.title }
         // keep the old picture if the render is momentarily unavailable
@@ -89,40 +91,45 @@ struct WidgetView: View {
             case .systemLarge: large(s)
             default: small(s)
             }
-        } else {
-            VStack(spacing: 6) {
-                Image(systemName: "wifi.exclamationmark")
-                Text("Open altstar").font(.caption)
-            }.foregroundStyle(.secondary)
+        } else if family == .accessoryInline { Text("Open altstar") }
+        else if family == .accessoryCircular { Star().padding(16).widgetAccentable() }
+        else {
+            VStack(spacing: 8) {
+                Star().fill(Color.goldFill).frame(width: 34, height: 34).widgetAccentable()
+                Text("Open altstar").font(.caption.weight(.semibold)).foregroundStyle(Color.muted)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    func tint(_ s: Snap) -> Color { Color(hex: s.color) }
-
     @ViewBuilder func picture(_ s: Snap) -> some View {
         if let d = s.picture, let ui = UIImage(data: d) { Image(uiImage: ui).resizable().scaledToFill() }
-        else { Image(systemName: "person.fill").font(.system(size: 50)).foregroundStyle(tint(s).opacity(0.4)).frame(maxWidth: .infinity, maxHeight: .infinity) }
+        else {
+            ZStack {
+                RadialGradient(colors: [Color.violet.opacity(0.42), .clear], center: .center, startRadius: 0, endRadius: 100)
+                Text(String(s.name.prefix(1))).font(.cinzel(72)).foregroundStyle(Color.gold.opacity(0.35))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     func bar(_ s: Snap, height: CGFloat = 5) -> some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.15))
-                Capsule().fill(Color(hex: "#a335ee")).frame(width: g.size.width * (s.xpFraction ?? 0))
+                Capsule().fill(LinearGradient(colors: [Color(hex: "#6a3dff"), Color.violetHi], startPoint: .leading, endPoint: .trailing)).frame(width: g.size.width * (s.xpFraction ?? 0))
             }
         }.frame(height: height)
     }
 
     func levelBadge(_ s: Snap) -> some View {
         Text(s.level.map(String.init) ?? "?")
-            .font(.system(size: 15, weight: .heavy, design: .serif)).foregroundStyle(Color.gold)
+            .font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundStyle(Color.gold)
             .frame(width: 30, height: 30)
             .background(Circle().fill(Color.night.opacity(0.85)))
             .overlay(Circle().stroke(Color.gold.opacity(0.7), lineWidth: 1.5))
     }
 
     var staleMark: some View {
-        Group { if e.stale { Image(systemName: "icloud.slash").font(.system(size: 10)).foregroundStyle(.secondary) } }
+        Group { if e.stale { Image(systemName: "icloud.slash").font(.system(size: 10)).foregroundStyle(Color.muted) } }
     }
 
     func small(_ s: Snap) -> some View {
@@ -132,8 +139,8 @@ struct WidgetView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack { levelBadge(s); Spacer(); staleMark }
                 Spacer()
-                Text(s.name).font(.system(size: 17, weight: .bold, design: .serif)).foregroundStyle(Color.gold).lineLimit(1).minimumScaleFactor(0.7)
-                if let z = s.zone { Text(z).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                Text(s.name).font(.cinzel(17)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                if let z = s.zone { Text(z).font(.caption2).foregroundStyle(Color.muted).lineLimit(1) }
                 if s.xpFraction != nil { bar(s, height: 4) }
             }.padding(10)
         }
@@ -142,15 +149,15 @@ struct WidgetView: View {
     func info(_ s: Snap) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(s.name).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(Color.gold).lineLimit(1).minimumScaleFactor(0.7)
+                Text(s.name).font(.cinzel(20)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0); staleMark
             }
-            Text(s.line).font(.caption.weight(.semibold)).foregroundStyle(tint(s)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(s.line).font(.caption).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.8)
             if let f = s.xpFraction {
                 bar(s).padding(.top, 4)
-                Text("\(Int(f * 100))% to \((s.level ?? 0) + 1)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                Text("\(Int(f * 100))% to \((s.level ?? 0) + 1)").font(.caption2.monospacedDigit()).foregroundStyle(Color.muted)
             } else if let i = s.ilvl {
-                Text("Item level \(String(format: "%.1f", i))").font(.caption2).foregroundStyle(.secondary)
+                Text("Item level \(String(format: "%.1f", i))").font(.caption2).foregroundStyle(Color.muted)
             }
             Spacer(minLength: 2)
             if let p = s.place { Label(p, systemImage: "map").font(.caption2).lineLimit(1) }
@@ -186,10 +193,10 @@ struct WidgetView: View {
                     Label(plan, systemImage: "flag.fill").font(.caption.weight(.semibold)).lineLimit(2).foregroundStyle(Color.gold)
                 }
                 ForEach(s.recent, id: \.self) { r in
-                    Text("· \(r)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text("· \(r)").font(.caption).foregroundStyle(Color.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if let t = Fmt.ago(s.takenAt) { Text("Snapshot \(t)").font(.caption2).foregroundStyle(.tertiary) }
+                if let t = Fmt.ago(s.takenAt) { Text("saved \(t)").font(.caption2).foregroundStyle(Color.muted) }
             }.padding(14)
         }
     }
@@ -198,7 +205,7 @@ struct WidgetView: View {
         Gauge(value: s.xpFraction ?? 1) {
             Text("lvl")
         } currentValueLabel: {
-            Text(s.level.map(String.init) ?? "?").font(.system(.title3, design: .serif).weight(.bold))
+            Text(s.level.map(String.init) ?? "?").font(.system(.title3).weight(.bold).monospacedDigit())
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()

@@ -288,7 +288,7 @@ function renderPath(top) {
       const res = await fetch("/api/forever/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: c.key }) });
       const out = await res.json();
       if (!res.ok) toast(out.error || "Could not start");
-    } catch { toast("Mini unreachable"); }
+    } catch { toast("Your computer is out of reach"); }
     await loadForever(); renderPath(false);
   });
   $("#scroll").scrollTop = top ? 0 : y;

@@ -66,6 +66,8 @@ targets:
     sources:
       - Widget
       - Shared
+      - path: Companion/Fonts/Cinzel.ttf
+        buildPhase: resources
     entitlements:
       path: Widget/CompanionWidget.entitlements
       properties:
@@ -79,6 +81,7 @@ targets:
         CompanionHost: $(COMPANION_HOST)
         CompanionHub: $(COMPANION_HUB)
         CompanionKeychainGroup: $(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).altstar
+        UIAppFonts: [Cinzel.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSAppTransportSecurity:

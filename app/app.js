@@ -21,7 +21,9 @@ const state = { list: [], key: QS.get("c") || sessionStorage.getItem("companion.
 
 function tab() { const t = location.hash.replace("#", "").split("/")[0]; return TABS.includes(t) ? t : HOME; }
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1600); }
-function ago(ms) { if (!ms) return "never"; const s = Math.max(0, (Date.now() - ms) / 1000); if (s < 60) return "just now"; if (s < 3600) return `${Math.floor(s / 60)} min ago`; if (s < 86400) return `${Math.floor(s / 3600)} h ago`; return `${Math.floor(s / 86400)} d ago`; }
+function ago(ms) { if (!ms) return "never"; const s = Math.max(0, (Date.now() - ms) / 1000); if (s < 60) return "just now"; if (s < 3600) return `${Math.floor(s / 60)} min ago`; if (s < 86400) return `${Math.floor(s / 3600)} h ago`; return `${daysAgo(ms)} d ago`; }
+// whole calendar days, so "2 d ago" means the same on every screen
+function daysAgo(ms) { const a = new Date(), b = new Date(ms); a.setHours(12, 0, 0, 0); b.setHours(12, 0, 0, 0); return Math.max(1, Math.round((a - b) / 86400000)); }
 function iconUrl(kind, id) { return id ? `/icon/${kind}/${id}.png` : null; }
 function tileHTML(kind, id, letter, cls = "") {
   const url = iconUrl(kind, id);
@@ -42,6 +44,8 @@ async function copyText(text) {
   $("#sheetcard").innerHTML = `<h2 class="sheet-title">Copy it by hand</h2><p class="small muted">This browser blocked the copy. Select the code below and copy it.</p><div class="code">${esc(text)}</div>`;
   $("#sheet").hidden = false; $("#sheetcard").scrollTop = 0;
 }
+
+const MARK = `<img class="mark" src="/apple-touch-icon.png" alt="">`;
 
 // --- data ---------------------------------------------------------------------------------------------------
 async function loadList() {
@@ -111,17 +115,17 @@ function renderSync() {
   const s = state.sync; const el = $("#sync");
   if (!s) return;
   const old = s.macReachable && Date.now() - ((chosen()?.takenAt || 0) * 1000 || s.syncedAt || Date.now()) > 7 * 86400000;
-  el.className = "sync " + (!s.macReachable ? "bad" : old ? "old" : "ok");
+  el.className = "sync " + (!state.list.length ? "" : !s.macReachable ? "bad" : old ? "old" : "ok");
   const taken = chosen()?.takenAt;
-  $("#synctext").textContent = s.macReachable ? ago(taken ? taken * 1000 : s.syncedAt) : (s.mode === "ssh" ? "game Mac away" : "no game folder");
-  if (window.COMPANION?.demo || window.COMPANION_DEMO) { el.className = "sync ok"; $("#synctext").textContent = "demo"; }
+  $("#synctext").textContent = s.macReachable ? ago(taken ? taken * 1000 : s.syncedAt) : (!state.list.length ? "no save yet" : s.mode === "ssh" ? "game Mac away" : "no game folder");
+  if (window.COMPANION?.demo || window.COMPANION_DEMO) { el.className = "sync demo"; $("#synctext").textContent = "demo"; }
   el.title = s.lastError || s.hint;
   el.onclick = () => CLOUD ? cloudSheet() : toast(s.hint);
 }
 // the header: the character's face, name and level; tap to switch when there are several
 function setMe(name, kicker, art, many) {
   $("#men").textContent = name || "altstar";
-  $("#mek").textContent = kicker || "altstar ✦";
+  $("#mek").textContent = kicker || "";
   $("#who").classList.toggle("many", !!many);
   const av = $("#avatar");
   if (av.dataset.art === (art || "")) return;
@@ -208,7 +212,7 @@ function render() {
     if (!state.data) { v.innerHTML = ""; refresh(true); return; }
   }
   if (!state.data) {
-    v.innerHTML = `<div class="empty-state"><div class="display">No character yet</div><p>Log in with the altstar addon on, then type <b>/altstar save</b>. The app checks the game's saved file every 15 seconds.</p>${state.sync?.lastError ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
+    v.innerHTML = `<div class="empty-state">${MARK}<div class="display">No character yet</div><p>Log in with the altstar add-on switched on, then type <b>/altstar save</b>. Your character shows up here within 15 seconds.</p>${state.sync?.lastError && !/^no Altstar\.lua/.test(state.sync.lastError) ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
     return;
   }
   v.innerHTML = ({ path: week, character, build, keys, guide, journal })[state.tab](state.data);
@@ -235,6 +239,7 @@ function splitTitle(t) { const m = /^Chapter\s+(\d+)\s*[—–-]\s*(.+)$/.exec(t
 const prose = t => esc(t).split(/\n\s*\n/).map((p, i, all) => `<p${i === all.length - 1 && i > 0 && p.trim().split(/\s+/).length <= 3 && !/[.,"]$/.test(p.trim()) ? ' class="signoff"' : ""}>${p.trim()}</p>`).join("");
 const longDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 const isToday = iso => !iso || new Date(iso + "T12:00:00").toDateString() === new Date().toDateString();
+const fullDate = iso => { const d = new Date(iso + "T12:00:00"); return isNaN(d) ? iso : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }); };
 const shortDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 function storyHTML(s, full) {
   const x = splitTitle(s.title);
@@ -291,7 +296,7 @@ function character(d) {
   const gold = f?.money ?? p?.money, got = p?.collections || {};
   const extras = [["Mounts", c.mounts], ["Pets", got.pets], ["Toys", got.toys], ["Achievement points", c.achievementPoints], ["Played", c.played ? hm(c.played) : null]].filter(([, v]) => v);
   return `
-  ${heroHTML({ art: d.cutout, shot: d.backdrop, name: c.name, kicker: d.game === "forever" ? "WoW Forever" : `Midnight · ${c.realm}`, title: c.name,
+  ${heroHTML({ art: d.cutout, shot: d.backdrop, name: c.name, kicker: d.game === "forever" ? "WoW Forever" : "Midnight", title: c.name,
     line: `${c.title ? c.title + " · " : ""}${c.line}`, sub: [c.hero, c.faction, c.guild ? `<${c.guild}>` : ""].filter(Boolean).join(" · "),
     facts: [["Level", c.level], ["Item level", c.ilvl], ["Gold", gold != null ? num(Math.floor(gold / 10000)) : null]] })}
   ${foreverBlock(f)}
@@ -322,7 +327,7 @@ function build(d) {
   ${loadouts.length ? Object.entries(bySpec).map(([spec, ls]) => `<div class="card"><h3>${esc(spec)}</h3>${ls.map(l => `
     <div class="row"><div class="t"><div class="n">${esc(l.name)} ${l.active ? '<span class="rank" style="color:var(--uncommon)">active</span>' : ""}</div><div class="d">${l.importString ? "Import string ready" : "Open this spec once in game to capture it"}</div></div>
       ${l.importString ? `<button class="btn" data-copy="${esc(l.importString)}">Copy</button>` : ""}</div>`).join("")}</div>`).join("")
-    : `<div class="card"><div class="row"><div class="t"><div class="n">${esc(d.model.character.spec || "Current spec")} ${t.loadout ? "· " + esc(t.loadout) : ""}</div><div class="d">${t.importString ? "Import string ready. Every spec's saved loadouts appear once the altstar addon is on." : "No import string yet."}</div></div>
+    : `<div class="card"><div class="row"><div class="t"><div class="n">${esc(d.model.character.spec || "Current spec")} ${t.loadout ? "· " + esc(t.loadout) : ""}</div><div class="d">${t.importString ? "Import string ready. Every spec's saved loadouts appear once the altstar add-on is on." : "No import string yet."}</div></div>
       ${t.importString ? `<button class="btn" data-copy="${esc(t.importString)}">Copy</button>` : ""}</div>
       ${t.calcUrl ? `<div class="actions"><a class="btn" href="${esc(t.calcUrl)}" target="_blank" rel="noopener">Open in Wowhead</a></div>` : ""}</div>`}`;
   return `${codeHTML}${loadoutsHTML}
@@ -360,7 +365,7 @@ function latestShot(m) {
 }
 
 function itemTip(g, id) {
-  if (!id) return `<div class="itip hint">Drag to turn · tap a slot</div>`;
+  if (!id) return `<div class="itip hint">${state.turns ? "Drag to turn · tap" : "Tap"} a slot to see the item</div>`;
   if (!g) return `<div class="itip hint">Nothing in ${esc(SLOT_NAMES[id])}</div>`;
   const q = g.quality ? g.quality[0].toUpperCase() + g.quality.slice(1) : "";
   return `<a class="itip q-${esc(g.quality)}" href="${esc(g.href)}" target="_blank" rel="noopener">
@@ -393,7 +398,7 @@ function armory(d, shot) {
         field-of-view="23deg" shadow-intensity="1.4" shadow-softness=".8" exposure="1.2"></model-viewer>
       ${ilvl ? `<div class="ilvl glass"><b>${ilvl}</b><span>item level</span></div>` : ""}</div>
     <div class="acol glass">${RIGHT.map(slot).join("")}</div>
-    <div class="aweap glass">${slot("mainHand")}${slot("offHand")}${slot("ranged")}</div>
+    <div class="aweap glass">${(["mainHand", "offHand", "ranged"].some(id => by[id]) ? ["mainHand", "offHand", "ranged"].filter(id => by[id]) : ["mainHand"]).map(slot).join("")}</div>
   </section>
   <div id="itip">${itemTip(by[state.slot], state.slot)}</div>
   ${groups.length ? `<section class="astats glass">${groups.map(([title, ks]) => `<div class="sh">${title}</div>${ks.map(k => {
@@ -430,32 +435,34 @@ function spellbook(m) {
 function guide(d) {
   const g = d.model.guide;
   if (!g && d.game === "forever") return `<div class="empty-state"><div class="display">No Forever guide yet</div><p>There is no rotation guide for a level ${esc(d.level)} ${esc(d.class)} yet. The Path tab is the plan for the next session.</p></div>`;
-  if (!g) return `<div class="empty-state"><div class="display">No guide for this spec yet</div><p>Guides are one Lua file each in the addon's Guides folder. Feral Druid and Marksmanship Hunter are in; more are welcome as pull requests.</p></div>`;
+  if (!g) return `<div class="empty-state"><div class="display">No guide for this spec yet</div><p>Guides are one Lua file each in the add-on's Guides folder. Feral Druid and Marksmanship Hunter are in; more are welcome as pull requests.</p></div>`;
   // the full binding, modifiers as symbols: the guide has no layer to imply them ("Shift-1" → "⇧1")
   const keyBadge = s => s.key ? `<span class="badge">${esc(s.key.replace(/Shift-/g, "⇧").replace(/Ctrl-/g, "⌃").replace(/Alt-/g, "⌥"))}</span>` : `<span class="badge none">no key</span>`;
   return `
   <h1 style="margin-top:6px">${esc(g.title)}</h1>
-  <div class="muted small">Patch ${esc(g.patch || "?")} · updated ${esc(g.updated || "?")}</div>
+  <div class="muted small">Patch ${esc(g.patch || "?")} ${g.updated ? ` · updated ${esc(fullDate(g.updated))}` : ""}</div>
   <p style="margin-top:8px">${esc(g.summary)}</p>
   ${g.hero ? `<div class="pills"><span class="pill">Hero: <b>${esc(g.hero.name)}</b> at ${g.hero.level}</span></div>` : ""}
-  ${g.opener ? `<h2>Opener</h2><div class="card"><div class="muted small" style="margin-bottom:8px">${esc(g.opener.note || "")}</div><div class="steps">${g.opener.steps.map((s, i) => `${i ? '<span class="arrow">›</span>' : ""}<span class="step">${tileHTML("spell", s.spellId, s.name)}${esc(s.name)} ${keyBadge(s)}</span>`).join("")}</div></div>` : ""}
+  ${g.opener ? `<h2>Opener</h2><div class="card">${g.opener.note ? `<p class="small muted" style="margin-bottom:8px">${esc(g.opener.note)}</p>` : ""}${g.opener.steps.map((s, i) => `<div class="row"><span class="num">${i + 1}</span>${tileHTML("spell", s.spellId, s.name)}<div class="t"><div class="n">${esc(s.name)}</div></div>${keyBadge(s)}</div>`).join("")}</div>` : ""}
   ${g.priorities.map(l => `<h2>${esc(l.title)}</h2><div class="card">${l.steps.map((s, i) => `<div class="row"><span class="num">${i + 1}</span>${tileHTML("spell", s.spellId, s.name)}<div class="t"><div class="n">${esc(s.name)}</div><div class="d">${esc(s.when)}</div></div>${keyBadge(s)}</div>`).join("")}</div>`).join("")}
   ${g.talents.length ? `<h2>Talents, in order</h2><div class="card">${g.talents.map(t => `<div class="row">${tileHTML("spell", t.spellId, t.name)}<div class="t"><div class="n">${esc(t.name)} <span class="rank ${t.learned ? "learned" : t.status}">${t.learned ? "learned" : t.status}</span></div><div class="d">${esc(t.why)}</div></div></div>`).join("")}</div>` : ""}
   ${g.habits.length ? `<h2>Habits</h2><div class="card">${g.habits.map(h => `<div class="row"><div class="t"><div class="n">${esc(h.title)}</div><div class="d">${esc(h.text)}</div></div></div>`).join("")}</div>` : ""}
-  ${g.unbound.length ? `<div class="card" style="border-color:#ff555566"><b>Not on a bound key:</b> ${g.unbound.map(esc).join(", ")}. Put them on your bars so the guide can show the key.</div>` : ""}`;
+  ${g.unbound.length ? `<div class="card" style="border-color:rgba(255,154,77,.35)"><b>Not on a bound key:</b> ${g.unbound.map(esc).join(", ")}. Put them on your bars so the guide can show the key.</div>` : ""}`;
 }
 
 function foreverEmpty(what, thing) {
   return `<div class="empty-state"><div class="display">${esc(what)}: waiting for the game</div><p>The WoW Forever Guide add-on saves ${esc(state.data.name)}'s ${esc(thing)} now. Log out to the character screen and back in once (the game only sees a new add-on file that way), wait five seconds, then type <b>/reload</b>. The app picks it up within 15 seconds.</p></div>`;
 }
 
+// "Wednesday, November 25, 2026" → "November 25"
+const logDay = t => { const d = new Date(t); return isNaN(d) ? t : d.toLocaleDateString("en-US", { month: "long", day: "numeric" }); };
 function journal(d) {
   const days = d.model.journal || [];
   const latest = days[0];
   const stories = d.stories || [];
   const chapter = latest && d.chapters?.[latest.day];
   const line = e => `<div class="speech ${e.self ? "self" : ""} ${e.channel === "emote" ? "emote" : ""}"><span class="who">${esc(e.speaker || "")}${e.channel && e.channel !== "say" ? ` · ${esc(e.channel)}` : ""}</span>${esc(e.title)}</div>`;
-  const entry = e => `<div class="entry ${e.quote ? "quote" : ""} ${e.source === "phone" ? "phone" : ""}"><div class="when">${esc(e.time)}</div><div class="what">
+  const entry = e => `<div class="entry ${e.quote ? "quote" : ""} ${e.source === "phone" ? "phone" : ""} ${e.time ? "" : "untimed"}">${e.time ? `<div class="when">${esc(e.time)}</div>` : ""}<div class="what">
       <div class="title"><span class="glyph">${GLYPH[e.kind] || "•"}</span>${esc(e.title)}</div>
       ${e.text ? `<div class="text">${esc(e.text)}</div>` : ""}
       ${e.zone || e.level ? `<div class="meta">${esc(e.zone || "")}${e.level ? ` · level ${e.level}` : ""}</div>` : ""}
@@ -481,13 +488,13 @@ function journal(d) {
   <article class="card story">${storyHTML(top, true)}</article>
   ${stories.length > 1 ? `<div class="sec">Earlier chapters<span class="aside">${stories.length - 1}</span></div>
   <div class="shelf">${stories.slice(1).map((s, i) => { const x = splitTitle(s.title); return `<button class="spine" data-story="${i + 1}"><span class="no">${x.no ? esc(x.no) : "✦"}</span><span class="ti">${esc(x.title)}</span><span class="dt">${esc(shortDate(s.date))}</span></button>`; }).join("")}</div>` : ""}`
-  : `<div class="card"><h3 style="margin-top:0">${latest ? esc(latest.day) : "Tonight"}'s chapter</h3>
-    <div class="chapter ${chapter ? "" : "empty"}" id="chapter">${chapter ? prose(chapter.text) : "Nothing written yet. The chapter is drawn from the newest day in the journal, chat included."}</div>
+  : `<div class="card"><h3>${latest ? `The chapter for ${esc(logDay(latest.day))}` : "Tonight's chapter"}</h3>
+    <div class="chapter ${chapter ? "" : "empty"}" id="chapter">${chapter ? prose(chapter.text) : CLOUD ? "Not written yet." : "Not written yet. It is drawn from that day's journal, chat included."}</div>
     <div class="actions"><button class="btn ${chapter ? "" : "gold"}" id="writechapter" ${latest ? "" : "disabled"}>${chapter ? "Write it again" : "Write the chapter"}</button></div></div>`;
   return `
   ${storyCard}
   <details class="card compose"><summary>Add a note for tonight's chapter</summary><textarea id="note" placeholder="What happened, what you'd remember…"></textarea><div class="actions"><button class="btn gold" id="savenote">Save note</button></div></details>
-  ${days.length ? `<h2>The log</h2>` + days.map(day => `<div class="day"><h3>${esc(day.day)}</h3>${dayHTML(day)}</div>`).join("") : `<div class="empty-state"><p>The journal fills itself: levels, zones, bosses, deaths, mounts, your notes and what is said aloud around you.</p></div>`}`;
+  ${days.length ? `<h2>The log</h2>` + days.map(day => `<div class="day"><h3>${esc(day.day)}</h3>${dayHTML(day)}</div>`).join("") : `<div class="empty-state"><p>Nothing here yet. The journal fills itself as you play: levels, zones, bosses, deaths, mounts, your notes and what is said aloud around you.</p></div>`}`;
 }
 
 // --- wiring -----------------------------------------------------------------------------------------------
@@ -504,7 +511,12 @@ function wire(v) {
     const g = state.data.model.gear.find(x => x.slot === state.slot);
     $("#itip", v).innerHTML = itemTip(g, state.slot);
   }));
-  if ($("model-viewer", v)) loadViewer();
+  const model = $("model-viewer", v);
+  state.turns = false;
+  if (model) {
+    loadViewer();                                                            // only a model that arrived can be turned
+    model.addEventListener("load", () => { state.turns = true; if (!state.slot) $("#itip", v).innerHTML = itemTip(); });
+  }
   v.querySelectorAll("[data-story]").forEach(b => b.addEventListener("click", () => {
     const s = state.data.stories?.[+b.dataset.story];
     if (!s) return;
