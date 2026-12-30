@@ -49,6 +49,11 @@ final class Screens: XCTestCase {
     private func walk(_ who: String, _ tabs: [String], _ prefix: String) {
         for t in tabs {
             open(t)
+            if t == "Build" {                        // the page fills itself: nobody should have to touch it first
+                let t0 = Date(), filled = app.webViews.staticTexts["Talent code"].waitForExistence(timeout: 15)
+                note("\(prefix)-Build filled \(filled) after \(Int(Date().timeIntervalSince(t0)))s more")
+                XCTAssertTrue(filled, "Build stayed empty")
+            }
             check(who, "\(prefix)-\(t)-1-open")
             drag(0.8, 0.2)
             check(who, "\(prefix)-\(t)-2-scrolled")
@@ -63,13 +68,16 @@ final class Screens: XCTestCase {
         sleep(6)
         walk("Wayfarer", ["Path", "Character", "Build", "Armory", "Journal"], "forever")
         // typing in the Journal, then every tab again
-        let compose = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Add a note'")).firstMatch
+        let compose = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add a note'")).firstMatch
         if compose.waitForExistence(timeout: 3) {
-            compose.tap(); sleep(1)
+            compose.tap(); sleep(1); shot("forever-compose")
             let field = app.webViews.textViews.firstMatch
             if field.waitForExistence(timeout: 3) {
                 field.tap(); sleep(1); field.typeText("A quiet night"); shot("forever-typing")
-                app.toolbars.buttons.allElementsBoundByIndex.last?.tap(); sleep(2)
+                XCTAssertTrue(app.keyboards.firstMatch.exists, "no keyboard")
+                let done = app.toolbars.buttons["Done"]
+                if done.exists { done.tap() } else { app.toolbars.buttons.allElementsBoundByIndex.last?.tap() }
+                sleep(2)
             } else { XCTFail("no note field") }
         } else { XCTFail("no note") }
         check("Wayfarer", "forever-typed")
