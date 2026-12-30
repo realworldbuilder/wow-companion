@@ -40,9 +40,17 @@ targets:
         UIUserInterfaceStyle: Dark
         UIAppFonts: [Cinzel.ttf]
         ITSAppUsesNonExemptEncryption: false
-        # The companion server is plain http on your own network or tailnet.
+        # Plain http only to your own computer: a local name, a private address or a tailnet (the same places server.mjs answers).
+        # Everything else, the hosted app included, is https.
         NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            "10.0.0.0/8": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "172.16.0.0/12": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "192.168.0.0/16": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "169.254.0.0/16": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "100.64.0.0/10": { NSExceptionAllowsInsecureHTTPLoads: true }
+            ts.net: { NSExceptionAllowsInsecureHTTPLoads: true, NSIncludesSubdomains: true }
         NSLocalNetworkUsageDescription: Companion reads your character from the WoW Companion app on your computer.
     settings:
       base:
@@ -72,7 +80,14 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            "10.0.0.0/8": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "172.16.0.0/12": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "192.168.0.0/16": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "169.254.0.0/16": { NSExceptionAllowsInsecureHTTPLoads: true }
+            "100.64.0.0/10": { NSExceptionAllowsInsecureHTTPLoads: true }
+            ts.net: { NSExceptionAllowsInsecureHTTPLoads: true, NSIncludesSubdomains: true }
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).wowcompanion.widget

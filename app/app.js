@@ -106,6 +106,7 @@ function renderSync() {
   el.className = "sync " + (!s.macReachable ? "bad" : old ? "old" : "ok");
   const taken = chosen()?.takenAt;
   $("#synctext").textContent = s.macReachable ? ago(taken ? taken * 1000 : s.syncedAt) : (s.mode === "ssh" ? "game Mac away" : "no game folder");
+  if (window.COMPANION?.demo) { el.className = "sync ok"; $("#synctext").textContent = "demo"; }
   el.title = s.lastError || s.hint;
   el.onclick = () => CLOUD ? cloudSheet() : toast(s.hint);
 }

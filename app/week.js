@@ -14,6 +14,7 @@ function untilText(sec) {
 
 // What to say when the picture is old: the add-on is off, or it simply has not saved for a while.
 function freshNote(d) {
+  if (window.COMPANION?.demo) return "";                                  // nobody can save the demo again
   const taken = (d.model.progress?.at || d.model.meta.takenAt || 0) * 1000;
   const days = Math.floor((Date.now() - taken) / DAY_MS);
   const off = /^no Companion\.lua/.test(state.sync?.lastError || "");
