@@ -16,3 +16,13 @@ jobs:
       - run: sudo apt-get install -y lua5.4 && sudo ln -sf "$(command -v lua5.4)" /usr/local/bin/lua
       - run: node --test test/*.test.mjs
       - run: lua addon/tests/run.lua
+  iphone:
+    # compiles the iPhone app and its widgets; signing and TestFlight stay by hand (ios/testflight.sh)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd ios && ./generate.sh
+      - run: >
+          xcodebuild -project ios/Companion.xcodeproj -scheme Companion -configuration Release
+          -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet build

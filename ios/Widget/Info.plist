@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>CompanionHost</key>
 	<string>$(COMPANION_HOST)</string>
+	<key>CompanionHub</key>
+	<string>$(COMPANION_HUB)</string>
+	<key>CompanionKeychainGroup</key>
+	<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

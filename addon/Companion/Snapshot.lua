@@ -363,6 +363,7 @@ function ns.TakeSnapshot(reason)
   snap.gear = gear()
   snap.talents = talents(me.snapshot and me.snapshot.talents and me.snapshot.talents.loadouts)
   snap.bars, snap.formOffset = bars(snap.character.classFile)
+  if ns.ReadProgress then snap.progress = ns.ReadProgress(me.snapshot and me.snapshot.progress) end
   if ns.GuideForSnapshot then snap.guide = ns.GuideForSnapshot(snap) end
   me.snapshot = snap
   if ns.CaptureMog then pcall(ns.CaptureMog, me) end

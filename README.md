@@ -24,6 +24,18 @@ your computer shows it on your phone, and an MCP server lets Claude, ChatGPT, Co
    It prints `http://<your computer>:4210`. Open that on your phone on the same Wi-Fi (or over Tailscale), then
    Share → Add to Home Screen.
 
+### Away from home (early)
+
+`connect` publishes a copy of your characters to a hosted app and prints a code for your phone. It is optional, other
+players' chat and names are removed first ([privacy](https://realworldbuilder.github.io/wow-companion/privacy.html)),
+and `disconnect` deletes everything. It is not open to everyone yet, so it asks for the address of a hub:
+
+```bash
+COMPANION_HUB=<address> npx github:realworldbuilder/wow-companion connect
+```
+
+To run your own hub, see [`cloud/README.md`](cloud/README.md).
+
 WoW in an unusual folder? `COMPANION_WOW="D:\Games\World of Warcraft\_retail_"`.
 
 ## Your AI
@@ -41,8 +53,8 @@ Claude Desktop, Cursor, Codex, Gemini CLI and anything else that speaks MCP:
 
 Tools: `list_characters`, and `get_character` with any of the sections `character`, `stats`, `gear`, `talents`
 (loadout, import string, every talent taken with its text, saved loadouts), `keybinds` (every key on every bar and
-modifier, each ability's tooltip), `guide` (opener and priorities on your keys, unbound steps, talents to learn) and
-`journal` (recent days). Then ask: *"What am I doing wrong in my opener?"*, *"Which of my keys are wasted?"*,
+modifier, each ability's tooltip), `guide` (opener and priorities on your keys, unbound steps, talents to learn),
+`progress` (retail: level, vault, keys, lockouts, renown, currencies, professions, quests) and `journal` (recent days). Then ask: *"What am I doing wrong in my opener?"*, *"Which of my keys are wasted?"*,
 *"Write last night up as a journal entry."*
 
 No MCP? Paste JSON into any chat:
@@ -53,6 +65,8 @@ npx github:realworldbuilder/wow-companion export --only talents,keybinds    # --
 
 ## The app
 
+- **Week:** your level and rested XP, the Great Vault with what each slot still needs, Mythic+ rating, keystone and season
+  bests, raid bosses left, renown, currencies with their weekly caps, professions and the quest log.
 - **Character:** portrait, level, spec, item level, stats, every slot in quality colours, the look code.
 - **Build:** every spec's saved loadouts with Copy, every talent with its description.
 - **Keys:** each form and modifier layer as a keyboard, the spell on every key; tap for the tooltip.

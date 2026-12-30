@@ -12,11 +12,13 @@ import { iconRefs } from "./lib/model.mjs";
 import { icon, prefetch } from "./lib/icons.mjs";
 import { portrait } from "./lib/portrait.mjs";
 import { cutout } from "./lib/cutout.mjs";
-import { model3d } from "./lib/model3d.mjs";
+import { model3d, still, stillId } from "./lib/model3d.mjs";
 import { addNote, notesFor, chaptersFor, writeChapter } from "./lib/notes.mjs";
 import { writerRequest, writerKey } from "./lib/writer.mjs";
 import * as stories from "./lib/stories.mjs";
+import { momentsFor } from "./lib/moments.mjs";
 import * as changes from "./lib/changes.mjs";
+import * as cloud from "./lib/cloud.mjs";
 writerKey();   // made once, copied to the MacBook for Rambleon (contrib/rambleon-claude)
 import { DATA as DATA_ROOT } from "./lib/paths.mjs";
 // The Path tab and the Forever characters need the Forever Guide project and a Mac running Forever: opt-in.
@@ -58,12 +60,20 @@ async function body(req) {
   return data ? JSON.parse(data) : {};
 }
 
+// The picture behind the character: their newest screenshot, else one the owner put in DATA/backdrops/<retail|forever>.jpg.
+function backdrop(c) {
+  let best = null;
+  for (const day of c.model.journal || []) for (const e of day.entries) if (e.shot && (!best || e.t > best.t)) best = e;
+  const own = `${c.game || "retail"}.jpg`;
+  return best?.shot || (fs.existsSync(path.join(DATA, "backdrops", own)) ? `/backdrop/${own}` : null);
+}
+
 function summary(key, c) {
   const ch = c.model.character;
   return {
     key, name: ch.name, realm: ch.realm, level: ch.level, race: ch.race, class: ch.class, classFile: ch.classFile,
     color: c.model.meta.color, spec: ch.spec, role: ch.role, ilvl: ch.ilvl, takenAt: c.model.meta.takenAt, hero: c.hero,
-    portrait: c.portrait, cutout: c.portrait ? c.portrait.replace("/portrait/", "/cutout/") : null, line: ch.line, game: c.game || "retail", main: ch.name === MAIN,
+    portrait: c.portrait, cutout: c.portrait ? c.portrait.replace("/portrait/", "/cutout/") : null, backdrop: backdrop(c), line: ch.line, game: c.game || "retail", main: ch.name === MAIN,
   };
 }
 
@@ -82,7 +92,7 @@ async function handle(req, res) {
   }
 
   if (p === "/api/characters") {
-    const list = [...sync.characters].map(([key, c]) => summary(key, c)).sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
+    const list = [...sync.characters].map(([key, c]) => ({ ...summary(key, c), moments: momentsFor(c.model, stories.storiesFor(key)) })).sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
     return json(res, 200, { sync: sync.syncInfo(), characters: list });
   }
   let m;
@@ -137,7 +147,12 @@ async function handle(req, res) {
     if (!SHOT.test(m[1]) || !fs.existsSync(f)) return res.writeHead(404).end();
     return file(res, f, null, "public, max-age=86400");
   }
-  if ((m = /^\/icon\/(spell|item)\/(\d+)\.png$/.exec(p))) {
+  if ((m = /^\/backdrop\/(retail|forever)\.jpg$/.exec(p))) {
+    const f = path.join(DATA, "backdrops", `${m[1]}.jpg`);
+    if (!fs.existsSync(f)) return res.writeHead(404).end();
+    return file(res, f, "image/jpeg", "public, max-age=86400");
+  }
+  if ((m = /^\/icon\/(spell|item|file)\/(\d+)\.png$/.exec(p))) {
     let fileId;
     for (const c of sync.characters.values()) fileId ||= c.fileIcons[`${m[1]}:${m[2]}`];
     const got = await icon(m[1], m[2], fileId);
@@ -151,7 +166,7 @@ async function handle(req, res) {
   }
   if ((m = /^\/cutout\/(.+)\.png$/.exec(p))) {
     const c = sync.characters.get(m[1]);
-    const src = c?.portraitFile || (c?.entry.mog?.code ? (await portrait(m[1], c.entry.mog.code))?.file : null);
+    const src = c?.portraitFile || (c?.entry.mog?.code ? (await portrait(m[1], c.entry.mog.code))?.file : (await still(m[1], c))?.file);
     const got = src ? await cutout(src) : null;
     if (!got) return res.writeHead(404, { "cache-control": "no-store" }).end();
     return file(res, got.file, "image/png", "public, max-age=3600");
@@ -159,7 +174,7 @@ async function handle(req, res) {
   if ((m = /^\/portrait\/(.+)\.png$/.exec(p))) {
     const c = sync.characters.get(m[1]);
     if (c?.portraitFile) return file(res, c.portraitFile, "image/png", "public, max-age=3600");
-    const got = c?.entry.mog?.code ? await portrait(m[1], c.entry.mog.code) : null;
+    const got = c?.entry.mog?.code ? await portrait(m[1], c.entry.mog.code) : await still(m[1], c);
     if (!got) return res.writeHead(404, { "cache-control": "no-store" }).end();
     return file(res, got.file, "image/png", "public, max-age=3600");
   }
@@ -186,13 +201,19 @@ if (FOREVER_ON) {
   // the Forever characters join the same list, keyed like the Path tab's ("91-Rambleon-Birdsong")
   foreverChar.onChange(list => {
     for (const [key, c] of sync.characters) if (c.game === "forever" && !list.find(x => x.key === key)) sync.characters.delete(key);
-    for (const c of list) sync.characters.set(c.key, c);
+    for (const c of list) {
+      // no still of them on disk, but a look we know: draw them in today's gear (?v= changes when the gear does)
+      const id = c.portrait ? null : stillId(c.key, c);
+      if (id) { c.portrait = `/portrait/${encodeURIComponent(c.key)}.png?v=${id}`; still(c.key, c).catch(() => {}); }
+      sync.characters.set(c.key, c);
+    }
     foreverChar.prefetchIcons(list);
   });
   foreverChar.start();
 }
 
 server().listen(PORT, BIND, () => {
+  cloud.start(`http://127.0.0.1:${PORT}`);
   console.log(`WoW Companion ${VERSION}: reading ${source.where}`);
   console.log(`  this computer: http://localhost:${PORT}`);
   if (BIND !== "127.0.0.1") for (const a of lanAddresses()) console.log(`  your phone:    http://${a}:${PORT}   (same Wi-Fi${TAILNET.test(a) ? " or Tailscale" : ""}; Share → Add to Home Screen)`);

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import ImageIO
+import Security
 
 // The WoW Companion server's JSON (server.mjs): /api/characters and /api/character/<key>.
 // Everything optional: retail and Forever characters fill different fields.
@@ -37,6 +38,7 @@ struct Detail: Decodable {
     let takenAt: Double?
     let portrait: String?
     let cutout: String?          // the figure free of its backdrop, for the hero (server 0.3+)
+    let backdrop: String?        // their newest screenshot, behind the hero (server 0.3+)
     let line: String?
     let game: String?
     let model: Model
@@ -51,6 +53,17 @@ struct Model: Decodable {
     let gear: [Gear]?
     let journal: [Day]?
     let forever: Forever?
+    let progress: Progress?
+}
+
+/// A retail character's season (the add-on's Progress.lua); the Week tab shows all of it.
+struct Progress: Decodable {
+    let xp: Double?
+    let xpMax: Double?
+    let maxLevel: Int?
+    let money: Double?
+    let zone: String?
+    let hearth: String?
 }
 
 struct Char: Decodable { let faction: String?; let guild: String?; let title: String?; let played: Double? }
@@ -111,12 +124,18 @@ enum Server {
     static let hostKey = "companionHost"
     /// Settings in the app win; otherwise the address built in (Signing.xcconfig COMPANION_HOST).
     static var host: String {
+        if Pairing.token != nil { return hub }
         if let h = UserDefaults.standard.string(forKey: hostKey), !h.isEmpty { return h }
         return (Bundle.main.object(forInfoDictionaryKey: "CompanionHost") as? String) ?? "localhost:4210"
     }
+    /// The hosted app (cloud/): where a pairing code is good. Empty until it is online.
+    static var hub: String { (Bundle.main.object(forInfoDictionaryKey: "CompanionHub") as? String) ?? "" }
+    /// A build with no computer built in (the App Store's) has nothing to show until it is paired.
+    static var needsPairing: Bool { Pairing.token == nil && host.isEmpty }
     static var base: URL {
         let h = host.trimmingCharacters(in: .whitespaces)
-        return URL(string: h.hasPrefix("http") ? h : "http://\(h)")!
+        if Pairing.token != nil { return URL(string: "https://\(h)")! }     // the token never travels in the clear
+        return URL(string: h.hasPrefix("http") ? h : "http://\(h)") ?? URL(string: "http://localhost:4210")!
     }
     static func url(_ path: String) -> URL { URL(string: path, relativeTo: base)!.absoluteURL }
 
@@ -127,8 +146,17 @@ enum Server {
         return URLSession(configuration: c)
     }()
 
+    static func request(_ path: String, _ method: String = "GET", body: [String: String]? = nil) -> URLRequest {
+        var r = URLRequest(url: url(path))
+        r.httpMethod = method
+        if let t = Pairing.token, r.url?.host == base.host { r.setValue("Bearer \(t)", forHTTPHeaderField: "authorization") }
+        if method != "GET" { r.setValue("1", forHTTPHeaderField: "x-companion") }
+        if let body { r.httpBody = try? JSONEncoder().encode(body) }
+        return r
+    }
+
     static func get<T: Decodable>(_ path: String, as: T.Type) async throws -> T {
-        let (data, resp) = try await session.data(from: url(path))
+        let (data, resp) = try await session.data(for: request(path))
         if let h = resp as? HTTPURLResponse, h.statusCode != 200 {
             throw NSError(domain: "Companion", code: h.statusCode,
                           userInfo: [NSLocalizedDescriptionKey: String(data: data, encoding: .utf8) ?? "HTTP \(h.statusCode)"])
@@ -150,10 +178,58 @@ enum Server {
     }
 
     static func data(_ path: String) async throws -> Data {
-        let (d, resp) = try await session.data(from: url(path))
+        let (d, resp) = try await session.data(for: request(path))
         if let h = resp as? HTTPURLResponse, h.statusCode != 200 { throw URLError(.badServerResponse) }
         return d
     }
+}
+
+// MARK: - Pairing with the hosted app
+
+/// The phone's token, in the keychain group the app and its widgets share. It can read this player's characters,
+/// disconnect itself or delete everything stored online; it cannot change anything.
+enum Pairing {
+    private static var query: [CFString: Any] {
+        var q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "companion.hub", kSecAttrAccount: "token"]
+        if let g = Bundle.main.object(forInfoDictionaryKey: "CompanionKeychainGroup") as? String, !g.isEmpty, !g.hasPrefix(".") { q[kSecAttrAccessGroup] = g }
+        return q
+    }
+    static var token: String? {
+        get {
+            var q = query; q[kSecReturnData] = true; q[kSecMatchLimit] = kSecMatchLimitOne
+            var out: CFTypeRef?
+            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+            return String(data: d, encoding: .utf8)
+        }
+        set {
+            SecItemDelete(query as CFDictionary)
+            guard let v = newValue?.data(using: .utf8) else { return }
+            var q = query; q[kSecValueData] = v
+            q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly   // Lock Screen widgets need it; backups do not get it
+            SecItemAdd(q as CFDictionary, nil)
+        }
+    }
+    static var isDemo: Bool { token == "demo" }
+
+    private struct Reply: Decodable { let token: String?; let error: String? }
+    struct Failed: LocalizedError { let errorDescription: String? }
+    private static func send(_ r: URLRequest) async throws -> Reply {
+        let (data, resp) = try await Server.session.data(for: r)
+        let reply = try? JSONDecoder().decode(Reply.self, from: data)
+        guard (resp as? HTTPURLResponse)?.statusCode == 200, let reply else { throw Failed(errorDescription: reply?.error ?? "Could not reach the server. Try again.") }
+        return reply
+    }
+    static func claim(_ code: String) async throws {
+        guard !Server.hub.isEmpty, let u = URL(string: "https://\(Server.hub)/hub/claim") else { throw Failed(errorDescription: "Pairing is not open yet.") }
+        var r = URLRequest(url: u)
+        r.httpMethod = "POST"; r.setValue("1", forHTTPHeaderField: "x-companion"); r.httpBody = try JSONEncoder().encode(["code": code])
+        guard let t = try await send(r).token else { throw Failed(errorDescription: "Could not connect. Try again.") }
+        token = t
+        guard token == t else { throw Failed(errorDescription: "This phone could not save the connection.") }
+    }
+    /// This phone only.
+    static func leave() async { _ = try? await send(Server.request("/hub/leave", "POST")); token = nil }
+    static func eraseAll() async throws { _ = try await send(Server.request("/hub/account", "DELETE")); token = nil }
 }
 
 // MARK: - Pictures
@@ -210,12 +286,13 @@ extension Color {
         self = Color(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
     }
     // "Night elf at dusk": the same tokens as app/app.css (DESIGN.md)
-    static let night = Color(red: 14 / 255, green: 9 / 255, blue: 32 / 255)
-    static let surface = Color(red: 27 / 255, green: 19 / 255, blue: 54 / 255)
-    static let surface2 = Color(red: 37 / 255, green: 27 / 255, blue: 70 / 255)
-    static let line = Color(red: 190 / 255, green: 160 / 255, blue: 1).opacity(0.11)
-    static let line2 = Color(red: 214 / 255, green: 190 / 255, blue: 1).opacity(0.2)
-    static let muted = Color(red: 173 / 255, green: 160 / 255, blue: 210 / 255)
+    static let night = Color(red: 11 / 255, green: 8 / 255, blue: 20 / 255)
+    static let surface = Color(red: 22 / 255, green: 17 / 255, blue: 34 / 255)
+    static let surface2 = Color(red: 31 / 255, green: 25 / 255, blue: 48 / 255)
+    static let line = Color(red: 222 / 255, green: 210 / 255, blue: 255 / 255).opacity(0.08)
+    static let line2 = Color(red: 222 / 255, green: 210 / 255, blue: 255 / 255).opacity(0.17)
+    static let ember = Color(red: 255 / 255, green: 154 / 255, blue: 77 / 255)
+    static let muted = Color(red: 171 / 255, green: 163 / 255, blue: 191 / 255)
     static let gold = Color(red: 245 / 255, green: 196 / 255, blue: 81 / 255)
     static let goldHi = Color(red: 1, green: 231 / 255, blue: 163 / 255)
     static let goldLo = Color(red: 201 / 255, green: 138 / 255, blue: 34 / 255)
@@ -225,9 +302,9 @@ extension Color {
     static func quality(_ q: String?) -> Color {
         switch q?.lowercased() {
         case "poor": return Color(hex: "#9d9d9d")
-        case "uncommon": return Color(hex: "#1eff00")
-        case "rare": return Color(hex: "#0070dd")
-        case "epic": return Color(hex: "#a335ee")
+        case "uncommon": return Color(hex: "#55d95f")
+        case "rare": return Color(hex: "#4a9eff")
+        case "epic": return Color(hex: "#bf7cff")
         case "legendary": return Color(hex: "#ff8000")
         case "artifact", "heirloom": return Color(hex: "#e6cc80")
         default: return .white

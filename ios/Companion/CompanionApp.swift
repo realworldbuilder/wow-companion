@@ -11,10 +11,10 @@ struct CompanionApp: App {
         // the tab bar and nav bar in the app's night, gold for the chosen tab
         let tab = UITabBarAppearance()
         tab.configureWithDefaultBackground()
-        tab.backgroundColor = UIColor(red: 14 / 255, green: 9 / 255, blue: 32 / 255, alpha: 0.72)
+        tab.backgroundColor = UIColor(red: 11 / 255, green: 8 / 255, blue: 20 / 255, alpha: 0.72)
         UITabBar.appearance().standardAppearance = tab
         UITabBar.appearance().scrollEdgeAppearance = tab
-        UITabBar.appearance().unselectedItemTintColor = UIColor(red: 119 / 255, green: 107 / 255, blue: 156 / 255, alpha: 1)
+        UITabBar.appearance().unselectedItemTintColor = UIColor(red: 137 / 255, green: 129 / 255, blue: 159 / 255, alpha: 1)
     }
 }
 
@@ -27,49 +27,37 @@ struct Root: View {
     @State private var error: String?
     @State private var loading = false
     @State private var settings = false
+    @State private var pairing = Server.needsPairing
 
     @State private var tab = "path"
+    private var retail: Bool { (detail?.game ?? "forever") != "forever" }   // the first tab: Path on Forever, Week on retail
 
     var body: some View {
         TabView(selection: $tab) {
-            WebTab(hash: "path", key: detail?.key).webTab().tabItem { Label("Path", systemImage: "point.topleft.down.to.point.bottomright.curvepath") }.tag("path")
+            WebTab(hash: "path", key: detail?.key, picked: pick).webTab().tabItem { Label(retail ? "Week" : "Path", systemImage: retail ? "calendar" : "point.topleft.down.to.point.bottomright.curvepath") }.tag("path")
 
-            NavigationStack {
+            VStack(spacing: 0) {
+                header
                 ScrollView {
                     if let detail { CharacterPage(d: detail, picture: picture) }
                     else if let error { Problem(text: error, retry: { Task { await load() } }) }
                     else { ProgressView().padding(.top, 160) }
                 }
                 .refreshable { await load() }
-                .background(Sky().ignoresSafeArea())
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Menu {
-                            ForEach(list) { c in
-                                Button { chosen = c.key; Task { await load() } } label: {
-                                    Label("\(c.name) · \(c.level.map(String.init) ?? "?")", systemImage: c.key == detail?.key ? "checkmark" : "person")
-                                }
-                            }
-                        } label: { Image(systemName: "person.2") }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { settings = true } label: { Image(systemName: "gearshape") }
-                    }
-                }
-                .toolbarBackground(Color.night, for: .navigationBar)
-                .navigationBarTitleDisplayMode(.inline)
             }
+            .background(Sky().ignoresSafeArea())
             .tabItem { Label("Character", systemImage: "person.crop.square") }
             .tag("character")
 
-            WebTab(hash: "build", key: detail?.key).webTab().tabItem { Label("Build", systemImage: "square.stack.3d.up") }.tag("build")
-            WebTab(hash: "keys", key: detail?.key).webTab().tabItem { Label("Armory", systemImage: "shield.lefthalf.filled") }.tag("keys")
+            WebTab(hash: "build", key: detail?.key, picked: pick).webTab().tabItem { Label("Build", systemImage: "square.stack.3d.up") }.tag("build")
+            WebTab(hash: "keys", key: detail?.key, picked: pick).webTab().tabItem { Label("Armory", systemImage: "shield.lefthalf.filled") }.tag("keys")
             if let g = detail?.game, g != "forever" {
-                WebTab(hash: "guide", key: detail?.key).webTab().tabItem { Label("Guide", systemImage: "book.closed") }.tag("guide")
+                WebTab(hash: "guide", key: detail?.key, picked: pick).webTab().tabItem { Label("Guide", systemImage: "book.closed") }.tag("guide")
             }
-            WebTab(hash: "journal", key: detail?.key).webTab().tabItem { Label("Journal", systemImage: "text.book.closed") }.tag("journal")
+            WebTab(hash: "journal", key: detail?.key, picked: pick).webTab().tabItem { Label("Journal", systemImage: "text.book.closed") }.tag("journal")
         }
-        .sheet(isPresented: $settings) { Settings { Task { await load() } } }
+        .sheet(isPresented: $settings) { Settings(pair: { settings = false; pairing = true }) { connected() } }
+        .fullScreenCover(isPresented: $pairing) { Pair(canClose: !Server.needsPairing) { pairing = false; connected() } }
         .task {
             #if DEBUG
             await WidgetShots.run()
@@ -79,9 +67,61 @@ struct Root: View {
         .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
     }
 
+    /// The same bar as the web tabs' (.top in app.css): 56 points, face, line, name. The gear sits where they show the save time.
+    private var header: some View {
+        HStack(spacing: 10) {
+            Menu {
+                ForEach(list) { c in
+                    Button { chosen = c.key; Task { await load() } } label: {
+                        Label("\(c.name) · \(c.level.map(String.init) ?? "?")", systemImage: c.key == detail?.key ? "checkmark" : "person")
+                    }
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Face(picture: picture, name: detail?.name ?? "C")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(line).font(.system(size: 11.5)).foregroundStyle(Color.muted)
+                        HStack(spacing: 5) {
+                            Text(detail?.name ?? "Companion").font(.custom("Cinzel", size: 19).bold()).foregroundStyle(.white)
+                            Image(systemName: "arrowtriangle.down.fill").font(.system(size: 6)).foregroundStyle(Color.gold)
+                        }
+                    }.lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 18)).foregroundStyle(Color.muted).frame(width: 44, height: 44) }
+                .accessibilityLabel("Settings").padding(.trailing, -10)
+        }
+        .padding(.horizontal, 16).frame(height: 55)
+        .background(Color.night.ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) { Color.line.frame(height: 1) }
+        .dynamicTypeSize(.large)
+    }
+    private var line: String {
+        guard let d = detail else { return "WoW Companion" }
+        let what = "Level \(d.level.map(String.init) ?? "?") \(list.first { $0.key == d.key }?.class ?? "")".trimmingCharacters(in: .whitespaces)
+        return [what, retail ? (list.first { $0.key == d.key }?.realm ?? "") : "WoW Forever"].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    func pick(_ key: String) {
+        guard key != chosen else { return }
+        chosen = key
+        Task { await load() }
+    }
+
+    /// Another source (paired, disconnected, a new address): nothing from the last one may stay on screen.
+    func connected() {
+        list = []; detail = nil; picture = nil; error = nil; chosen = ""
+        pairing = Server.needsPairing
+        WidgetCenter.shared.reloadAllTimelines()
+        Task { await load() }
+    }
+
     func load() async {
-        if loading { return }
-        loading = true; defer { loading = false }
+        if loading || Server.needsPairing { return }
+        loading = true
+        let asked = chosen
+        defer { loading = false; if chosen != asked { Task { await load() } } }   // someone else was picked meanwhile
         do {
             list = try await Server.characters()
             guard let pick = Server.pick(list, key: chosen.isEmpty ? nil : chosen) else { error = "No characters yet. In game, type /companion save."; return }
@@ -93,9 +133,48 @@ struct Root: View {
             } else if detail?.key != d.key { picture = nil }
             detail = d; error = nil
             WidgetCenter.shared.reloadAllTimelines()
+        } catch let e as NSError where e.domain == "Companion" && e.code == 401 && Pairing.token != nil {
+            Pairing.token = nil                       // the account was deleted, or this phone was disconnected elsewhere
+            if Server.needsPairing { pairing = true } else { self.error = "This phone was disconnected. Connect it again in Settings." }
         } catch {
             if detail == nil { self.error = "Can't reach \(Server.host).\n\(error.localizedDescription)\n\nIs Tailscale on, and the companion running on your computer?" }
         }
+    }
+}
+
+/// The header's round portrait, cropped as the web app does (faceX and faceCrop in app.js): the head is the middle of what
+/// is drawn in the cutout's top fifth, and about a fifth of a standing figure.
+struct Face: View {
+    let picture: UIImage?
+    let name: String
+    private let box: CGFloat = 40
+    var body: some View {
+        ZStack {
+            Circle().fill(RadialGradient(colors: [Color(red: 91 / 255, green: 58 / 255, blue: 168 / 255), Color(red: 35 / 255, green: 22 / 255, blue: 74 / 255)], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 0, endRadius: 26))
+            if let head { Image(uiImage: head).renderingMode(.original) }
+            else { Text(String(name.prefix(1))).font(.custom("Cinzel", size: 18).bold()).foregroundStyle(Color.gold) }
+        }
+        .frame(width: box, height: box).clipShape(Circle())
+        .overlay(Circle().strokeBorder(Color.gold.opacity(0.7), lineWidth: 1.5))
+    }
+    private var head: UIImage? {
+        guard let picture, let cg = picture.cgImage else { return nil }
+        let h = box * 3.6, w = h * picture.size.width / picture.size.height, x = Self.headX(cg)
+        return UIGraphicsImageRenderer(size: CGSize(width: box, height: box)).image { _ in
+            picture.draw(in: CGRect(x: box / 2 - x * w, y: -box / 20, width: w, height: h))
+        }
+    }
+    static func headX(_ img: CGImage) -> CGFloat {
+        let w = 80, h = max(1, 80 * img.height / img.width), rows = max(1, h / 5)
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0.5 }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var cols = [Int](repeating: 0, count: w)
+        for i in 0 ..< w * rows where px[i * 4 + 3] > 128 { cols[i % w] += 1 }
+        let all = cols.reduce(0, +); var n = 0
+        guard all > 0, let at = cols.firstIndex(where: { n += $0; return n * 2 >= all }) else { return 0.5 }
+        return CGFloat(at) / CGFloat(w)
     }
 }
 
@@ -117,9 +196,11 @@ struct Problem: View {
 struct WebTab: UIViewRepresentable {
     let hash: String
     let key: String?
+    var picked: (String) -> Void = { _ in }   // a character chosen on the page: every tab follows
 
     // One section of the companion web app, its own tab bar hidden (?app=1): the native bar is the only one.
-    var url: URL {
+    var url: URL { url(for: key) }
+    func url(for key: String?) -> URL {
         var c = URLComponents(url: Server.base, resolvingAgainstBaseURL: false)!
         c.path = "/"
         c.queryItems = [URLQueryItem(name: "app", value: "1")] + (key.map { [URLQueryItem(name: "c", value: $0)] } ?? [])
@@ -128,31 +209,51 @@ struct WebTab: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> WKWebView {
-        let v = WKWebView()
+        let config = WKWebViewConfiguration()
+        config.userContentController.add(context.coordinator, name: "character")
+        let v = WKWebView(frame: .zero, configuration: config)
         v.isOpaque = false
-        v.backgroundColor = UIColor(red: 14 / 255, green: 9 / 255, blue: 32 / 255, alpha: 1)
+        v.backgroundColor = UIColor(red: 11 / 255, green: 8 / 255, blue: 20 / 255, alpha: 1)
         v.scrollView.contentInsetAdjustmentBehavior = .always
-        let refresh = UIRefreshControl()
-        refresh.addAction(UIAction { [weak v] _ in v?.reload(); refresh.endRefreshing() }, for: .valueChanged)
-        v.scrollView.refreshControl = refresh
+        v.scrollView.bounces = false                  // the page is a fixed frame with its own scroller; it refreshes itself
+        v.scrollView.isScrollEnabled = false
         v.navigationDelegate = context.coordinator
         v.uiDelegate = context.coordinator
         context.coordinator.loaded = url
-        v.load(URLRequest(url: url))
+        context.coordinator.tab = self
+        Self.open(url, in: v)
         return v
     }
     func updateUIView(_ v: WKWebView, context: Context) {
+        context.coordinator.tab = self
         if context.coordinator.loaded != url {   // another character, or another server address
             context.coordinator.loaded = url
-            v.load(URLRequest(url: url))
+            Self.open(url, in: v)
         }
     }
     func makeCoordinator() -> Coord { Coord() }
 
+    /// The page signs in with the same token as the native screens, as the cookie the hosted app reads.
+    static func open(_ url: URL, in v: WKWebView) {
+        let store = v.configuration.websiteDataStore.httpCookieStore
+        guard let t = Pairing.token, let host = Server.base.host,
+              let cookie = HTTPCookie(properties: [.name: "companion", .value: t, .domain: host, .path: "/", .secure: "TRUE",
+                                                   .expires: Date.now.addingTimeInterval(365 * 86400), .init("HttpOnly"): "TRUE"])
+        else { v.load(URLRequest(url: url)); return }
+        store.setCookie(cookie) { v.load(URLRequest(url: url)) }
+    }
+
     /// Links that leave the companion (Wowhead items, full patch reports, target=_blank) open in Safari; a web view
     /// without these delegates drops them silently.
-    final class Coord: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coord: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         var loaded: URL?
+        var tab: WebTab?
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let key = message.body as? String, let tab else { return }
+            loaded = tab.url(for: key)   // this page has already switched itself
+            tab.picked(key)
+        }
 
         private func isCompanion(_ u: URL) -> Bool {
             u.host == Server.base.host && (u.port ?? 80) == (Server.base.port ?? 80)
@@ -189,16 +290,35 @@ extension WebTab {
 struct Settings: View {
     @AppStorage(Server.hostKey) private var host = ""
     @Environment(\.dismiss) private var dismiss
+    let pair: () -> Void
     let done: () -> Void
+    @State private var paired = Pairing.token != nil
+    @State private var sure = false
+    @State private var problem: String?
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                if !Server.hub.isEmpty {
+                    Section {
+                        if paired {
+                            Button(Pairing.isDemo ? "Leave the demo" : "Disconnect this phone") { Task { await Pairing.leave(); dismiss(); done() } }
+                            if !Pairing.isDemo { Button("Delete everything stored online", role: .destructive) { sure = true } }
+                        } else { Button("Connect with a code") { pair() } }
+                    } header: { Text("Away from home") } footer: {
+                        Text(problem ?? (paired ? "Your computer sends your characters after each /reload or logout." : "Use a code from your computer to see your characters from anywhere."))
+                    }
+                    .confirmationDialog("Delete everything stored online?", isPresented: $sure, titleVisibility: .visible) {
+                        Button("Delete everything", role: .destructive) {
+                            Task { do { try await Pairing.eraseAll(); dismiss(); done() } catch { problem = error.localizedDescription } }
+                        }
+                    } message: { Text("Your characters stay on your computer. Every phone is disconnected.") }
+                }
+                if !paired { Section {
                     TextField(Bundle.main.object(forInfoDictionaryKey: "CompanionHost") as? String ?? "100.x.y.z:4210", text: $host)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 } header: { Text("Companion computer") } footer: {
                     Text("Address and port of the computer running WoW Companion. Leave empty for the built-in one. Widgets always use the built-in address.")
-                }
+                } }
                 Section {
                     Text("Long-press the Home Screen → Edit → Add Widget → Companion. Lock Screen and StandBy work too. Widgets refresh about every 15 minutes, and whenever you open this app.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -210,13 +330,53 @@ struct Settings: View {
     }
 }
 
+// MARK: - Pairing
+
+struct Pair: View {
+    let canClose: Bool
+    let done: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    @State private var problem: String?
+    @State private var busy = false
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if canClose { HStack { Spacer(); Button("Close") { dismiss() } } }
+                Text("Connect your character").font(.custom("Cinzel", size: 32, relativeTo: .largeTitle).bold()).padding(.top, 40)
+                Text("On the computer you play on, start WoW Companion and connect a phone. Type the code it shows.").foregroundStyle(Color.muted)
+                TextField("ABCD-2345", text: $code)
+                    .font(.system(.largeTitle, design: .rounded).bold()).multilineTextAlignment(.center)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled().accessibilityLabel("Code")
+                    .padding(14).background(Color.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.line2))
+                    .onChange(of: code) { _, v in
+                        let c = String(v.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(8))
+                        let shown = c.count > 4 ? c.prefix(4) + "-" + c.dropFirst(4) : c
+                        if shown != v { code = shown }
+                    }
+                if let problem { Text(problem).foregroundStyle(Color.ember).font(.callout) }
+                Button { claim(code) } label: { Text(busy ? "Connecting…" : "Connect").bold().foregroundStyle(Color(red: 35 / 255, green: 20 / 255, blue: 5 / 255)).frame(maxWidth: .infinity).padding(.vertical, 8) }
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(busy || code.count != 9)
+                Button { claim("DEMO") } label: { Text("Look around first").frame(maxWidth: .infinity).padding(.vertical, 8) }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(busy)
+            }
+            .padding(24)
+        }
+        .background(Sky().ignoresSafeArea())
+    }
+    func claim(_ c: String) {
+        busy = true; problem = nil
+        Task { do { try await Pairing.claim(c); done() } catch { problem = error.localizedDescription }; busy = false }
+    }
+}
+
 /// The night sky behind native screens: the web app's background (app.css body::before), in SwiftUI.
 struct Sky: View {
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 20 / 255, green: 12 / 255, blue: 44 / 255), .night, Color(red: 11 / 255, green: 7 / 255, blue: 25 / 255)], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [Color.violet.opacity(0.34), .clear], center: UnitPoint(x: 0.1, y: -0.05), startRadius: 0, endRadius: 360)
-            RadialGradient(colors: [Color(red: 196 / 255, green: 70 / 255, blue: 220 / 255).opacity(0.16), .clear], center: UnitPoint(x: 1.08, y: 0.4), startRadius: 0, endRadius: 320)
+            LinearGradient(colors: [Color(red: 16 / 255, green: 11 / 255, blue: 29 / 255), .night, Color(red: 8 / 255, green: 6 / 255, blue: 15 / 255)], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [Color.violet.opacity(0.16), .clear], center: UnitPoint(x: 0.5, y: -0.05), startRadius: 0, endRadius: 400)
         }
     }
 }

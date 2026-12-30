@@ -32,7 +32,7 @@ const server = spawn(process.execPath, [path.join(root, "companion.mjs")], {
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rel = s => s
-  .replace(/(["'`(])\/(api|icon|portrait|shots|fonts|config\.js|path\.js|app\.js|app\.css|manifest\.webmanifest|apple-touch-icon\.png)/g, "$1$2");
+  .replace(/(["'`(])\/(api|icon|portrait|cutout|shots|fonts|config\.js|path\.js|week\.js|stories\.js|pair\.js|app\.js|app\.css|manifest\.webmanifest|apple-touch-icon\.png)/g, "$1$2");
 
 async function save(urlPath, file, transform) {
   const res = await fetch(BASE + urlPath);
@@ -50,7 +50,7 @@ try {
   fs.rmSync(OUT, { recursive: true, force: true });
   const demoNote = s => s.replace("<body>", `<body class="demo">`);
   await save("/", "index.html", s => demoNote(rel(s)));
-  for (const f of ["app.css", "app.js", "path.js", "manifest.webmanifest", "apple-touch-icon.png", "fonts/Goodmountain-Regular.woff2"]) {
+  for (const f of ["app.css", "app.js", "path.js", "week.js", "stories.js", "pair.js", "manifest.webmanifest", "apple-touch-icon.png", "fonts/Cinzel.ttf"]) {
     await save("/" + f, f, /\.(css|js|webmanifest)$/.test(f) ? rel : null);
   }
   // static hosting cannot take notes or write chapters: say so instead of failing quietly
@@ -72,6 +72,7 @@ try {
     for (const m of text.matchAll(/"spellId":(\d+)/g)) want.add(`spell/${m[1]}`);
     for (const w of want) if (await save(`/icon/${w}.png`)) icons++;
     if (c.portrait) await save(`/portrait/${encodeURIComponent(c.key)}.png`, `portrait/${c.key}.png`);
+    if (c.cutout) for (let i = 0; i < 40 && !(await save(`/cutout/${encodeURIComponent(c.key)}.png`, `cutout/${c.key}.png`)); i++) await sleep(500); // drawn on first ask
   }
   console.log(`demo: ${OUT} (${list.characters.length} character(s), ${icons} icons)`);
 } finally {

@@ -20,6 +20,7 @@ TEAM_ID=$(sed -n 's/^DEVELOPMENT_TEAM *= *//p' Signing.xcconfig | tr -d '[:space
 # Build number must increase on every upload; a timestamp does that without editing files.
 BUILD_NUMBER=${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}
 OUT=${OUT:-build/testflight}
+DEST=upload; [[ "${1:-}" == --check ]] && DEST=export   # --check: archive and sign, upload nothing
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
@@ -34,12 +35,21 @@ xcodebuild -project Companion.xcodeproj -scheme Companion -configuration Release
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO archive | grep -E "error:|warning: .*\.swift|ARCHIVE" || true
 [[ -d "$OUT/Companion.xcarchive" ]] || { echo "archive failed"; exit 1 }
 
+# An unsigned archive carries no entitlements, and export signs with whatever the archive has. Without the shared keychain
+# group the app cannot save its pairing, so sign ad hoc with them first (the widget, then the app around it).
+APP="$OUT/Companion.xcarchive/Products/Applications/Companion.app"
+PREFIX=$(sed -n 's/^BUNDLE_PREFIX *= *//p' Signing.xcconfig | tr -d '[:space:]')
+for pair in "Widget/CompanionWidget.entitlements|$APP/PlugIns/CompanionWidget.appex" "Companion/Companion.entitlements|$APP"; do
+  sed -e "s/\$(DEVELOPMENT_TEAM)/$TEAM_ID/g" -e "s/\$(BUNDLE_PREFIX)/$PREFIX/g" "${pair%%|*}" > "$OUT/entitlements.plist"
+  codesign --force --sign - --entitlements "$OUT/entitlements.plist" "${pair##*|}"
+done
+
 cat > "$OUT/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
-  <key>destination</key><string>upload</string>
+  <key>destination</key><string>$DEST</string>
   <key>signingStyle</key><string>automatic</string>
   <key>teamID</key><string>$TEAM_ID</string>
   <key>uploadSymbols</key><true/>
@@ -47,8 +57,9 @@ cat > "$OUT/ExportOptions.plist" <<PLIST
 </dict></plist>
 PLIST
 
-echo "==> Uploading to App Store Connect"
+if [[ $DEST == upload ]]; then echo "==> Uploading to App Store Connect"; else echo "==> Signing (nothing is uploaded)"; fi
 xcodebuild -exportArchive -archivePath "$OUT/Companion.xcarchive" \
-  -exportOptionsPlist "$OUT/ExportOptions.plist" -exportPath "$OUT/export" "${AUTH[@]}" \
-  | grep -E "error:|Upload|EXPORT|succeeded|failed" || true
-echo "==> Done. Build $BUILD_NUMBER is processing; it shows up in TestFlight in 10-30 minutes."
+  -exportOptionsPlist "$OUT/ExportOptions.plist" -exportPath "$OUT/export" "${AUTH[@]}" > "$OUT/export.log" 2>&1 \
+  || { grep -E "error:|EXPORT" "$OUT/export.log" || tail -20 "$OUT/export.log"; echo "==> Failed. Full log: ios/$OUT/export.log"; exit 1 }
+if [[ $DEST == upload ]]; then echo "==> Done. Build $BUILD_NUMBER is processing; it shows up in TestFlight in 10-30 minutes."
+else echo "==> Signed: ios/$OUT/export. Run without --check to upload."; fi

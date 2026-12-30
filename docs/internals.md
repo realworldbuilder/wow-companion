@@ -70,7 +70,7 @@ node tools/shoot.mjs http://127.0.0.1:4210/#keys shot.png   # a 390px phone scre
 Service: `cp com.william.wow-companion.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.william.wow-companion.plist`;
 restart with `launchctl kickstart -k gui/$(id -u)/com.william.wow-companion`; log `~/Library/Logs/wow-companion.log`.
 
-Environment: `PORT` (4210), `COMPANION_MAC` (williams-macbook-pro-2), `COMPANION_RETAIL` (the `_retail_` folder on
+Environment: `PORT` (4210), `COMPANION_MAC` (the Mac that runs WoW; unset: this computer), `COMPANION_RETAIL` (the `_retail_` folder on
 it), `COMPANION_DATA` (data/), `COMPANION_TRANSMOGIFY` (http://127.0.0.1:4190), `COMPANION_CLAUDE`, `COMPANION_TZ`.
 `data/looks.json` adds barber choices per character for the portrait until the addon captures them (sit in a barber chair once).
 Until `Companion.lua` exists the server reads `RPSpec.lua` (same schema) so the app works before the first save.
