@@ -126,7 +126,7 @@ function setMe(name, kicker, art, many) {
   const av = $("#avatar");
   if (av.dataset.art === (art || "")) return;
   av.dataset.art = art || "";
-  av.textContent = (name || "C")[0];
+  av.textContent = (name || "✦")[0];
   if (art) { const img = new Image(); img.alt = ""; img.onload = () => { if (av.dataset.art === art) { av.textContent = ""; av.appendChild(img); faceCrop(img); } }; img.src = art; }
 }
 // Where the head is across a cutout: the middle of what is drawn in its top fifth. Weapons and capes make the

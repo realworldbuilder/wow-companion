@@ -1,8 +1,13 @@
-<!doctype html><meta charset="utf-8">
-<style>
-@font-face { font-family: Goodmountain; src: url(fonts/Goodmountain-Regular.woff2) format("woff2"); }
-html, body { margin: 0; width: 180px; height: 180px; overflow: hidden; }
-body { background: radial-gradient(140px 140px at 30% 20%, #2a1a0a, #0b0d14 70%); display: grid; place-items: center; }
-.c { font: 150px/1 Goodmountain, serif; color: #ffd100; text-shadow: 0 0 24px rgba(255, 124, 10, .55), 0 2px 0 #7a4a00; transform: translateY(6px); }
-</style>
-<div class="c">C</div>
+<!doctype html>
+<!-- The app icon: the altstar ✦ in DESIGN.md's gold over the violet night. tools/make-icon.sh draws it. -->
+<style>html,body{margin:0;height:100%}svg{display:block;width:100vw;height:100vh}</style>
+<svg viewBox="0 0 180 180">
+<defs>
+<linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#251b46"/><stop offset="1" stop-color="#0e0920"/></linearGradient>
+<radialGradient id="v"><stop offset="0" stop-color="#8f5cff" stop-opacity=".75"/><stop offset="1" stop-color="#8f5cff" stop-opacity="0"/></radialGradient>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#f5c451"/><stop offset="1" stop-color="#c98a22"/></linearGradient>
+</defs>
+<rect width="180" height="180" fill="url(#n)"/>
+<circle cx="90" cy="90" r="88" fill="url(#v)"/>
+<path fill="url(#g)" d="M90 22C95 66 114 85 158 90C114 95 95 114 90 158C85 114 66 95 22 90C66 85 85 66 90 22Z"/>
+</svg>
