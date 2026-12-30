@@ -55,7 +55,7 @@
 | `/altstar photo` | a screenshot with the UI hidden: the phone's hero picture |
 | `/altstar mog` | the Mogshot code |
 | `/altstar rp on\|off`, `rp party on\|off`, `rp everyone on\|off` | record /say /emote /yell as the journal's chat: your own lines, replies within a scene (2 min after you speak, 1 min after a kept reply) and lines that name you; `everyone` keeps all of earshot; `party` adds the group |
-| `/altstar shots on\|off`, `journal on\|off` | pictures at level ups and marks; the journal itself |
+| `/altstar shots on\|off`, `shots clean on\|off`, `journal on\|off` | all automatic pictures; only the clean ones (new zones, mounts, epic loot, deaths: `ns.CleanPicture` in Journal.lua); the journal itself |
 
 The addon only reads what the game tells it, stores plain values, never secret values, never whispers, and never
 touches the combat log or a protected API. SavedVariables are written by the game on `/reload` and logout, so the

@@ -159,11 +159,50 @@ check(AltstarDB.settings.rpEveryone == false, "rpEveryone back off")
 for _, e in ipairs(me.journal) do
   if e.kind == "achievement" then check(e.desc == "Reach level 20.", "achievement description survives the nil before it") end
 end
-check(stub.screenshots == 4, "pictures at the level, the boss, the mark and the photo; got " .. stub.screenshots)
+check(stub.screenshots == 5, "pictures at the new zone, the level, the boss, the mark and the photo; got " .. stub.screenshots)
 check(UIParent.shown, "the UI comes back after the photo")
 local last
 for _, e in ipairs(me.journal) do if e.kind == "photo" then last = e end end
 check(last and last.shot and last.shot:match("^%d%d%d%d%d%d_%d%d%d%d%d%d$"), "photo stamp matches the screenshot name")
+
+-- clean pictures: the UI fades for them and always comes back
+local function newest(kind) for i = #me.journal, 1, -1 do if me.journal[i].kind == kind then return me.journal[i] end end end
+local function moment(...) stub.gameTime = stub.gameTime + 60; local n = stub.screenshots; stub.fire(...); stub.flush(); return stub.screenshots - n end
+local EPIC = "|cffa335ee|Hitem:18803::::::::23:103::::::|h[Finkle's Lava Dredger]|h|r"
+check(moment("PLAYER_DEAD") == 1 and newest("death").shot and stub.shotAlpha == 0 and UIParent:GetAlpha() == 1, "a death is pictured without the UI, which comes back")
+check(moment("NEW_MOUNT_ADDED", 129) == 1 and newest("mount").shot, "a mount is pictured")
+stub.map = { 47, "Duskwood" }
+check(moment("ZONE_CHANGED_NEW_AREA") == 1 and newest("zone").shot, "a new zone is pictured")
+check(moment("ZONE_CHANGED_NEW_AREA") == 0, "a known one is not")
+stub.map = { 52, "Westfall" }
+check(moment("CHAT_MSG_LOOT", "You receive loot: " .. EPIC .. ".") == 1 and newest("loot").name == "Finkle's Lava Dredger" and newest("loot").quality == 4, "epic loot is written down and pictured")
+local loots = #me.journal
+moment("CHAT_MSG_LOOT", "Cassidy receives loot: " .. EPIC .. ".")
+moment("CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2589::::::::23:103::::::|h[Linen Cloth]|h|rx2.")
+check(#me.journal == loots, "not someone else's, not cloth")
+stub.gameTime = stub.gameTime + 60
+stub.fire("PLAYER_DEAD"); stub.flush()
+local n = stub.screenshots
+stub.fire("PLAYER_DEAD"); stub.flush()
+check(stub.screenshots == n and newest("death").shot == nil, "not twice in ten seconds")
+stub.combat = true
+check(moment("NEW_MOUNT_ADDED", 129) == 0 and UIParent:GetAlpha() == 1, "never in a fight")
+check(moment("PLAYER_DEAD") == 1, "except a death")
+stub.combat = false
+-- a fight that starts while the UI is faded brings it straight back
+stub.gameTime = stub.gameTime + 60
+n = stub.screenshots
+stub.fire("NEW_MOUNT_ADDED", 129)
+local soon = stub.timers; stub.timers = {}
+for _, fn in ipairs(soon) do fn() end
+check(UIParent:GetAlpha() == 0, "faded")
+stub.fire("PLAYER_REGEN_DISABLED")
+check(UIParent:GetAlpha() == 1, "and back at once")
+stub.flush()
+check(stub.screenshots == n, "with no picture taken")
+stub.slash("/altstar shots clean off")
+check(moment("PLAYER_DEAD") == 0 and AltstarDB.settings.shots == true, "clean pictures can be turned off alone")
+stub.slash("/altstar shots clean on")
 
 -- combat: the snapshot waits
 stub.combat = true

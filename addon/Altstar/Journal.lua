@@ -35,6 +35,36 @@ function ns.Remember(kind, fields, picture)
   return e
 end
 
+-- A clean picture for a moment that has just been written down: the UI fades out for a blink and comes back. It fades
+-- and is never hidden, because an addon may not show UIParent again in a fight. Only a death may be pictured in one.
+local GAP = 10          -- seconds between these, so a lucky pull does not blink the screen over and over
+local lastClean, faded
+local function unfade()
+  if faded then pcall(UIParent.SetAlpha, UIParent, faded) faded = nil end
+end
+ns.On("SCREENSHOT_SUCCEEDED", unfade)
+ns.On("SCREENSHOT_FAILED", unfade)
+ns.On("PLAYER_REGEN_DISABLED", unfade)
+
+function ns.CleanPicture(entry, delay, inFight)
+  if not (entry and Screenshot and C_Timer and UIParent and ns.Setting("shots") and ns.Setting("cleanShots")) then return end
+  local now = GetTime()
+  if lastClean and now - lastClean < GAP then return end
+  lastClean = now
+  local function busy() return not inFight and InCombatLockdown and InCombatLockdown() end
+  C_Timer.After(delay, function()
+    if busy() or faded then return end
+    faded = C(UIParent:GetAlpha()) or 1
+    UIParent:SetAlpha(0)
+    C_Timer.After(0.1, function()
+      if not faded then return end                 -- a fight began: the UI is already back
+      entry.shot = shotStamp()
+      if not pcall(Screenshot) then entry.shot = nil unfade() end
+    end)
+    C_Timer.After(1, unfade)                       -- whatever the client answers, or if it never does
+  end)
+end
+
 ns.On("PLAYER_LEVEL_UP", function(level)
   ns.Remember("level", { level = C(level) }, true)
 end)
@@ -49,7 +79,7 @@ ns.On("ZONE_CHANGED_NEW_AREA", function()
   me.zonesSeen[name] = time()
   -- the first login fills this list without telling the story of zones already known
   if not me.zonesPrimed then me.zonesPrimed = true return end
-  ns.Remember("zone", { mapID = mapID }, ns.Setting("zoneShots"))
+  ns.CleanPicture(ns.Remember("zone", { mapID = mapID }, false), 3)      -- once the loading screen is gone
 end)
 
 ns.On("ACHIEVEMENT_EARNED", function(id)
@@ -66,12 +96,30 @@ ns.On("ENCOUNTER_END", function(encounterID, name, difficultyID, groupSize, succ
 end)
 
 ns.On("PLAYER_DEAD", function()
-  ns.Remember("death", nil, false)
+  ns.CleanPicture(ns.Remember("death", nil, false), 1.2, true)
 end)
 
 ns.On("NEW_MOUNT_ADDED", function(mountID)
   local name = C_MountJournal and S((ns.SafeCall(C_MountJournal.GetMountInfoByID, mountID)))
-  ns.Remember("mount", { id = C(mountID), name = name }, false)
+  ns.CleanPicture(ns.Remember("mount", { id = C(mountID), name = name }, false), 0.5)
+end)
+
+-- Epic or better, and only your own: the client's "You receive loot: %s." in its own language, up to the item.
+local MINE = {}
+for _, line in ipairs({ LOOT_ITEM_SELF or "", LOOT_ITEM_PUSHED_SELF or "", LOOT_ITEM_BONUS_ROLL_SELF or "" }) do
+  local before = line:match("^(.-)%%s")
+  if before and before ~= "" then MINE[#MINE + 1] = before end
+end
+ns.On("CHAT_MSG_LOOT", function(text)
+  text = C(text)
+  if type(text) ~= "string" then return end
+  local mine = false
+  for _, before in ipairs(MINE) do if text:sub(1, #before) == before then mine = true end end
+  local id = mine and tonumber(text:match("|Hitem:(%d+)"))
+  if not id then return end
+  local quality = C_Item and C(ns.SafeCall(C_Item.GetItemQualityByID, id))
+  if type(quality) ~= "number" or quality < 4 or quality > 5 then return end   -- not heirlooms and tokens
+  ns.CleanPicture(ns.Remember("loot", { id = id, name = S(text:match("|h%[(.-)%]|h")), quality = quality }, false), 0.8)
 end)
 
 ns.On("QUEST_TURNED_IN", function(questID)

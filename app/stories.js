@@ -2,7 +2,7 @@
 // you have not seen. Tap a face for the slides; tap the right or left side to move, swipe for the next character, hold
 // to pause, pull down to close. Loaded before app.js, whose helpers ($, esc, ago, choose) it uses once running.
 const SEEN_KEY = "companion.seen";
-const KICKER = { level: "Level up", boss: "Boss kills", loot: "Loot", achievement: "Achievement", death: "Deaths", quest: "Quests", zone: "New ground", dungeon: "Dungeon", photo: "Picture", group: "Company", learned: "New spells", next: "Up next" };
+const KICKER = { level: "Level up", boss: "Boss kills", loot: "Loot", achievement: "Achievement", mount: "New mount", death: "Deaths", quest: "Quests", zone: "New ground", dungeon: "Dungeon", photo: "Picture", group: "Company", learned: "New spells", next: "Up next" };
 const seen = (() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || {}; } catch { return {}; } })();
 const isNew = c => (c.moments?.slides || []).some(s => !(seen[c.key] || []).includes(s.id));
 function markSeen(c, id) {

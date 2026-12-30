@@ -31,6 +31,12 @@ test("the headline is the best of the newest day, and a picture belongs to the e
   assert.equal(m.slides.find(s => s.kind === "level").shot, "/shots/a.jpg");
   assert.ok(!m.slides.some(s => s.kind === "photo"));
 });
+test("a moment's own picture is its slide, and a new mount gets one", () => {
+  const day = entries => ({ character: { level: 23 }, journal: [{ day: "Tuesday, December 29, 2026", entries }] });
+  const m = momentsFor(day([e("mount", 900, "New mount: Golden Gryphon", { shot: "/shots/m.jpg" }), e("death", 500, "Died in Westfall", { shot: "/shots/d.jpg" }), e("zone", 100, "First steps in Westfall")]));
+  assert.deepEqual(m.slides.map(s => [s.kind, s.title, s.shot, s.bg]), [
+    ["zone", "First steps in Westfall", null, "/shots/d.jpg"], ["death", "Died in Westfall", "/shots/d.jpg", "/shots/d.jpg"], ["mount", "Golden Gryphon", "/shots/m.jpg", "/shots/m.jpg"]]);
+});
 test("nothing saved, no story", () => {
   assert.equal(momentsFor({ journal: [] }), null);
   assert.equal(momentsFor(null), null);

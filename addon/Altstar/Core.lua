@@ -75,7 +75,7 @@ end
 -- WTF/Account/<ACCOUNT>/SavedVariables/Altstar.lua
 --   AltstarDB = { schema, settings = {...}, characters = { ["Name-Realm"] = { snapshot, journal, mog } } }
 
-local DEFAULTS = { shots = true, zoneShots = false, journal = true, rp = true, rpParty = false, rpEveryone = false }
+local DEFAULTS = { shots = true, cleanShots = true, journal = true, rp = true, rpParty = false, rpEveryone = false }
 
 function ns.Key()
   local name = ns.CleanString(ns.SafeCall(UnitName, "player"))
@@ -206,9 +206,12 @@ ns.Command("help", "this list", function()
   end
 end)
 
-ns.Command("shots", "on|off: pictures at level ups and marks", function(arg)
+ns.Command("shots", "on|off: automatic pictures; clean on|off: the ones that hide the UI for a moment", function(arg)
+  local clean = (arg or ""):match("^clean%s*(%S*)$")
+  if clean == "on" or clean == "off" then AltstarDB.settings.cleanShots = (clean == "on") end
   if arg == "on" or arg == "off" then AltstarDB.settings.shots = (arg == "on") end
-  ns.Print("pictures are " .. (ns.Setting("shots") and "on" or "off") .. ".")
+  ns.Print("pictures are " .. (ns.Setting("shots") and "on" or "off") .. ". New zones, mounts, epic loot and deaths, without the UI: "
+    .. (ns.Setting("shots") and ns.Setting("cleanShots") and "on" or "off") .. ".")
 end)
 
 ns.Command("save", "write everything to disk now (reloads the UI)", function()
