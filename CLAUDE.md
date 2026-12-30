@@ -1,6 +1,6 @@
 # altstar
 
-Your World of Warcraft character on your phone and in your AI. Public repo (MIT): realworldbuilder/wow-companion.
+Your World of Warcraft character on your phone and in your AI. Public repo (MIT): realworldbuilder/altstar.
 
 - `addon/Altstar/`: the retail add-on (Lua) that saves talents, keybinds, gear, guide and journal.
 - `server.mjs` + `lib/`: the Node server (no dependencies) the phone talks to: the API, icons, portraits and cutouts,
@@ -10,7 +10,7 @@ Your World of Warcraft character on your phone and in your AI. Public repo (MIT)
 - `ios/`: the native iPhone app (SwiftUI shell: native tab bar, native Character page, each other tab a WKWebView on
   `/?app=1&c=<key>#<tab>`; Home and Lock Screen widgets). `ios/README.md` covers building.
 - `cloud/`: the hosted app (`cloud/README.md`): `hub.mjs` stores what `lib/cloud.mjs` publishes; pairing page `app/pair.js`. Live at
-  https://wow-companion.nethead-web.workers.dev; deploying is by hand (`cloud/README.md`).
+  https://altstar.nethead-web.workers.dev; deploying is by hand (`cloud/README.md`).
 - `site/`: the GitHub Pages site and demo. `docs/internals.md`: how each tab and the sync work.
 - `ROADMAP.md`: where the app is heading (What changed, codes and tracker, Ask, what others run, spec pages).
 
