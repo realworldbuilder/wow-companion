@@ -28,6 +28,7 @@ struct Root: View {
     @State private var error: String?
     @State private var loading = false
     @State private var settings = false
+    @State private var afterSettings: (() -> Void)?   // what Settings asked for, once its sheet is gone: iOS can drop a screen opened over a closing one
     @State private var pairing = Server.needsPairing
     @State private var source = 0                  // goes up when the characters come from somewhere else: the web tabs start afresh
 
@@ -38,7 +39,9 @@ struct Root: View {
         Group {
             if pairing && Server.needsPairing { Sky().ignoresSafeArea() } else { tabs.id(source) }
         }
-        .sheet(isPresented: $settings) { Settings(pair: { settings = false; pairing = true }) { connected() } }
+        .sheet(isPresented: $settings, onDismiss: { let next = afterSettings; afterSettings = nil; next?() }) {
+            Settings(pair: { openPairing() }) { afterSettings = { connected() } }
+        }
         .fullScreenCover(isPresented: $pairing) { Pair(canClose: !Server.needsPairing) { pairing = false; connected() } }
         .task {
             #if DEBUG
@@ -145,6 +148,10 @@ struct Root: View {
         }
     }
 
+    private func openPairing() {
+        if settings { afterSettings = { pairing = true }; settings = false } else { pairing = true }
+    }
+
     private static func unreachable(_ error: Error) -> String {
         if Pairing.token != nil { return "Can't reach WoW Companion.\n\(error.localizedDescription)\n\nCheck this phone's internet connection, then try again." }
         return "Can't reach your computer at \(Server.host).\n\(error.localizedDescription)\n\nIt has to be on, running WoW Companion, and on the same network as this phone (or the same VPN). The address is in Settings."
@@ -168,7 +175,7 @@ struct Root: View {
             WidgetCenter.shared.reloadAllTimelines()
         } catch let e as NSError where e.domain == "Companion" && e.code == 401 && Pairing.token != nil {
             Pairing.token = nil                       // the account was deleted, or this phone was disconnected elsewhere
-            if Server.needsPairing { pairing = true } else { self.error = "This phone was disconnected. Connect it again in Settings." }
+            if Server.needsPairing { openPairing() } else { self.error = "This phone was disconnected. Connect it again in Settings." }
         } catch {
             if detail == nil { self.error = Self.unreachable(error) }
         }
