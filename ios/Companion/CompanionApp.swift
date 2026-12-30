@@ -8,12 +8,6 @@ struct CompanionApp: App {
         WindowGroup { Root().preferredColorScheme(.dark).tint(.gold) }
     }
     init() {
-        // the tab bar and nav bar in the app's night, gold for the chosen tab
-        let tab = UITabBarAppearance()
-        tab.configureWithDefaultBackground()
-        tab.backgroundColor = UIColor(red: 11 / 255, green: 8 / 255, blue: 20 / 255, alpha: 0.72)
-        UITabBar.appearance().standardAppearance = tab
-        UITabBar.appearance().scrollEdgeAppearance = tab
         // sheets: Cinzel titles over the same night
         let nav = UINavigationBarAppearance()
         nav.configureWithTransparentBackground()
@@ -24,7 +18,6 @@ struct CompanionApp: App {
         nav.titleTextAttributes = [.font: cinzel(18), .foregroundColor: UIColor.white]
         UINavigationBar.appearance().standardAppearance = nav
         UINavigationBar.appearance().scrollEdgeAppearance = nav
-        UITabBar.appearance().unselectedItemTintColor = UIColor(red: 137 / 255, green: 129 / 255, blue: 159 / 255, alpha: 1)
         if Vault.read("host") == nil, !Server.ownHost.isEmpty { Server.ownHost = Server.ownHost }   // typed before widgets could read it
     }
 }
@@ -43,6 +36,8 @@ struct Root: View {
     @State private var source = 0                  // goes up when the characters come from somewhere else: the web tabs start afresh
 
     @State private var tab = "path"
+    @State private var opened: Set<String> = ["path"]   // a page is made when first opened, then kept
+    @State private var typing = false                   // the keyboard is up: the bar at the bottom makes room
     private var retail: Bool { (detail?.game ?? "forever") != "forever" }   // the first tab: Path on Forever, Week on retail
 
     var body: some View {
@@ -62,35 +57,72 @@ struct Root: View {
         .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
     }
 
-    private func web(_ hash: String) -> some View {
-        WebTab(hash: hash, key: detail?.key, picked: pick, asked: { settings = true }, signedOut: { Task { await load() } }).webTab()
+    private struct Page { let id, title, icon: String }
+    private var pages: [Page] {
+        [Page(id: "path", title: retail ? "Week" : "Path", icon: retail ? "calendar" : "point.topleft.down.to.point.bottomright.curvepath"),
+         Page(id: "character", title: "Character", icon: "person.crop.square"),
+         Page(id: "build", title: "Build", icon: "square.stack.3d.up"),
+         Page(id: "keys", title: "Armory", icon: "shield.lefthalf.filled")]
+            + (retail ? [Page(id: "guide", title: "Guide", icon: "book.closed")] : [])
+            + [Page(id: "journal", title: "Journal", icon: "text.book.closed")]
     }
 
+    /// The app's own frame: the page, then a docked bar. The system's tab bar folds a sixth tab into "More", which puts a
+    /// second bar above the page and pushes it down; it also floats over the page on newer iPhones.
     private var tabs: some View {
-        TabView(selection: $tab) {
-            web("path").tabItem { Label(retail ? "Week" : "Path", systemImage: retail ? "calendar" : "point.topleft.down.to.point.bottomright.curvepath") }.tag("path")
-
-            VStack(spacing: 0) {
-                header
-                ScrollView {
-                    if Pairing.isDemo { demoNote }
-                    if let detail { CharacterPage(d: detail, picture: picture) }
-                    else if let error { Problem(text: error, retry: { Task { await load() } }) }
-                    else { ProgressView().tint(Color.gold).padding(.top, 160) }
+        VStack(spacing: 0) {
+            ZStack {
+                ForEach(pages.filter { opened.contains($0.id) }, id: \.id) { p in
+                    Group {
+                        if p.id == "character" { characterTab }
+                        else {
+                            WebTab(hash: p.id, key: detail?.key, shown: tab == p.id, picked: pick, asked: { settings = true }, signedOut: { Task { await load() } }).webTab()
+                        }
+                    }
+                    .opacity(tab == p.id ? 1 : 0).allowsHitTesting(tab == p.id).accessibilityHidden(tab != p.id)
                 }
-                .refreshable { await load() }
             }
-            .background(Sky().ignoresSafeArea())
-            .tabItem { Label("Character", systemImage: "person.crop.square") }
-            .tag("character")
-
-            web("build").tabItem { Label("Build", systemImage: "square.stack.3d.up") }.tag("build")
-            web("keys").tabItem { Label("Armory", systemImage: "shield.lefthalf.filled") }.tag("keys")
-            if let g = detail?.game, g != "forever" {
-                web("guide").tabItem { Label("Guide", systemImage: "book.closed") }.tag("guide")
-            }
-            web("journal").tabItem { Label("Journal", systemImage: "text.book.closed") }.tag("journal")
+            if !typing { bar }
         }
+        .background(Color.night.ignoresSafeArea())
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+        .onChange(of: retail) { _, now in if !now, tab == "guide" { open("path") } }   // no guide on Forever
+    }
+    private func open(_ id: String) { opened.insert(id); tab = id }
+
+    private var bar: some View {
+        HStack(spacing: 0) {
+            ForEach(pages, id: \.id) { p in
+                Button { open(p.id) } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: p.icon).font(.system(size: 19, weight: .medium)).frame(height: 24)
+                        Text(p.title).font(.system(size: 10.5, weight: .semibold)).lineLimit(1)
+                    }
+                    .foregroundStyle(tab == p.id ? Color.gold : Color.dim)
+                    .frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("tab-\(p.title)").accessibilityAddTraits(tab == p.id ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 6).padding(.top, 1)
+        .background(Color(hex: "#0f0b1a").ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Color.line.frame(height: 1) }
+        .dynamicTypeSize(.large)
+    }
+
+    private var characterTab: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                if Pairing.isDemo { demoNote }
+                if let detail { CharacterPage(d: detail, picture: picture) }
+                else if let error { Problem(text: error, retry: { Task { await load() } }) }
+                else { ProgressView().tint(Color.gold).padding(.top, 160) }
+            }
+            .refreshable { await load() }
+        }
+        .background(Sky().ignoresSafeArea())
     }
 
     /// The same bar as the web tabs' (.top in app.css): 56 points, face, line, name. The gear sits where they show the save time.
@@ -154,6 +186,7 @@ struct Root: View {
         WidgetCenter.shared.reloadAllTimelines()
         Task {
             await WebTab.forget()
+            opened = [tab]
             source += 1
             await load()
         }
@@ -288,6 +321,7 @@ struct Problem: View {
 struct WebTab: UIViewRepresentable {
     let hash: String
     let key: String?
+    var shown = true                          // the page on screen; the others are taken out of the window, so they stop working
     var top: CGFloat = 0                      // the status bar's height
     var picked: (String) -> Void = { _ in }   // a character chosen on the page: every tab follows
     var asked: () -> Void = {}                // the page's connection pill: the app's own Settings answer it (app/pair.js)
@@ -303,7 +337,18 @@ struct WebTab: UIViewRepresentable {
         return c.url!
     }
 
-    func makeUIView(context: Context) -> WKWebView {
+    /// Holds the page. Out of the window a web view counts as hidden: it stops drawing and asking for news until it is back.
+    final class Holder: UIView {
+        let web: WKWebView
+        init(_ w: WKWebView) { web = w; super.init(frame: .zero) }
+        required init?(coder: NSCoder) { nil }
+        func show(_ on: Bool) {
+            if !on { web.removeFromSuperview() }
+            else if web.superview == nil { web.frame = bounds; web.autoresizingMask = [.flexibleWidth, .flexibleHeight]; addSubview(web) }
+        }
+    }
+
+    func makeUIView(context: Context) -> Holder {
         let config = WKWebViewConfiguration()
         config.userContentController.add(context.coordinator, name: "character")
         config.userContentController.addScriptMessageHandler(ShareBridge(), contentWorld: .page, name: "share")
@@ -323,9 +368,13 @@ struct WebTab: UIViewRepresentable {
         context.coordinator.hold(v)
         context.coordinator.setTop(top, in: v)
         Self.open(url, in: v)
-        return v
+        let h = Holder(v)
+        h.show(shown)
+        return h
     }
-    func updateUIView(_ v: WKWebView, context: Context) {
+    func updateUIView(_ h: Holder, context: Context) {
+        let v = h.web
+        h.show(shown)
         context.coordinator.tab = self
         context.coordinator.setTop(top, in: v)
         if context.coordinator.loaded != url {   // another character, or another server address

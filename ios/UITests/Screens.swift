@@ -34,8 +34,9 @@ final class Screens: XCTestCase {
         if let home { XCTAssertEqual(y, home, accuracy: 1.5, "\(step): the bar moved") } else { home = y }
     }
     private func open(_ tab: String) {
-        let b = app.tabBars.buttons[tab]
-        if b.waitForExistence(timeout: 3) { b.tap() }
+        let own = app.buttons["tab-\(tab)"], b = app.tabBars.buttons[tab]      // the app's own bar; before 30 Dec 2026 the system's
+        if own.exists { own.tap() }
+        else if b.waitForExistence(timeout: 3) { b.tap() }
         else if app.tabBars.buttons["More"].exists {
             app.tabBars.buttons["More"].tap(); sleep(1)
             if app.staticTexts[tab].exists { app.staticTexts[tab].firstMatch.tap() }
@@ -81,8 +82,8 @@ final class Screens: XCTestCase {
     func testRetail() {
         app.terminate(); app.launchArguments = ["-companionHost", "127.0.0.1:4557", "-character", "Alaranarises-Azgalor"]; app.launch()
         sleep(6)
-        walk("Alaranarises", ["Week", "Character", "Guide", "Journal"], "retail")
-        app.tabBars.buttons["Character"].tap(); sleep(1)
+        walk("Alaranarises", ["Week", "Character", "Build", "Armory", "Guide", "Journal"], "retail")
+        open("Character")
         app.buttons["Settings"].firstMatch.tap(); sleep(2); shot("settings")
     }
 }

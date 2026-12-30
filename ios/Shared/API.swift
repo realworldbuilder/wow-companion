@@ -314,6 +314,7 @@ extension Color {
     static let ink = Color(red: 244 / 255, green: 241 / 255, blue: 250 / 255)          // --text
     static let onGold = Color(red: 35 / 255, green: 20 / 255, blue: 5 / 255)
     static let muted = Color(red: 171 / 255, green: 163 / 255, blue: 191 / 255)
+    static let dim = Color(red: 137 / 255, green: 129 / 255, blue: 159 / 255)
     static let gold = Color(red: 245 / 255, green: 196 / 255, blue: 81 / 255)
     static let goldHi = Color(red: 1, green: 231 / 255, blue: 163 / 255)
     static let goldLo = Color(red: 201 / 255, green: 138 / 255, blue: 34 / 255)
