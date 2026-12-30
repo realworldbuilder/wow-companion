@@ -35,6 +35,8 @@ http.createServer((req, res) => {
     const f = path.join(dir, p === "/" ? "index.html" : p);
     if (f.startsWith(dir) && fs.existsSync(f) && fs.statSync(f).isFile()) {
       res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/json", "cache-control": "no-store" });
+      // small text in the note field, as pages already online have it: the app itself must keep iOS from zooming in
+      if (p === "/app.css") return res.end(fs.readFileSync(f, "utf8").replace(/(\.compose textarea \{[^}]*font: )16px/, (_, a) => a + "15px"));
       return fs.createReadStream(f).pipe(res);
     }
   }
