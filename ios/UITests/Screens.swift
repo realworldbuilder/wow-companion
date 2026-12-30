@@ -21,11 +21,10 @@ final class Screens: XCTestCase {
         let u = URL(fileURLWithPath: "\(out)/bars.txt")
         try? (((try? String(contentsOf: u, encoding: .utf8)) ?? "") + line + "\n").write(to: u, atomically: true, encoding: .utf8)
     }
-    /// The character's name in the bar: the topmost button that says it.
+    /// The bar's own button: "Level 46 Hunter · WoW Forever, Wayfarer".
     private func bar(_ who: String) -> CGFloat? {
-        let named = NSPredicate(format: "label CONTAINS[c] %@", who)
-        let all = app.buttons.matching(named).allElementsBoundByIndex.filter { $0.exists && $0.isHittable }.map(\.frame)
-        return all.map(\.midY).min()
+        let b = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Level' AND label CONTAINS[c] %@", who)).firstMatch
+        return b.exists ? b.frame.midY : nil
     }
     private func check(_ who: String, _ step: String) {
         shot(step)
@@ -51,11 +50,11 @@ final class Screens: XCTestCase {
         for t in tabs {
             open(t)
             check(who, "\(prefix)-\(t)-1-open")
-            drag(0.8, 0.2); drag(0.8, 0.2)
+            drag(0.8, 0.2)
             check(who, "\(prefix)-\(t)-2-scrolled")
             drag(0.09, 0.6)                          // a pull on the bar itself
             check(who, "\(prefix)-\(t)-3-pulled")
-            drag(0.3, 0.9); drag(0.3, 0.9); drag(0.3, 0.9)
+            drag(0.3, 0.9); drag(0.3, 0.9)
             check(who, "\(prefix)-\(t)-4-back")
         }
     }
