@@ -29,7 +29,9 @@
 
 - **Character**: hero picture (the last `/companion photo`, else a Mogshot portrait from Transmogify), level, spec,
   ilvl, stats, the gear doll in quality colours, the MOG2 look code.
-- **Build**: every spec's saved loadouts with Copy (paste the import string in game), talents with descriptions.
+- **Build**: every spec's saved loadouts with Copy (paste the import string in game), talents with descriptions. A
+  Forever character has one talent code instead (`ForeverGuideDB.kit.talents.importString`). Where the browser blocks
+  copying, a sheet shows the code to select by hand.
 - **Armory** (tab id `keys`): the game's character screen. *Character*: the character in 3D (`<model-viewer>`, vendored in
   `app/vendor/`, drag to turn) from `GET /model/<key>.glb`, which `lib/model3d.mjs` builds with Mogshot's GLB export from
   the MOG2 code (or `looks.json` `code` for a Forever character) plus today's gear, cached by spec in `data/models/`;

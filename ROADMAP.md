@@ -48,6 +48,7 @@ A tab, or the top card of Path, that says what the latest Forever build or hotfi
   Copy button. On an Apple setup Universal Clipboard carries it from the phone to the Mac running the game. Add the
   MOG2 code (Transmogify) on Character the same way. *Unverified:* that a Forever import string pastes back into the
   Forever talent window. Test it once before shipping the button.
+  **Status, 30 Dec 2026:** the talent code button is built on Build; the paste test and the MOG2 code are not done.
 - **Pre-BiS tracker.** The pre-BiS lists (`research/prebis-<class>-<spec>-*.json`, about 20 specs, built from
   three sites agreeing and checked against WarcraftDB) against the equipped gear from Kit: "6 of 16 slots, next:
   <item> from <dungeon>". Forever has no specs, so the player picks the list once.
