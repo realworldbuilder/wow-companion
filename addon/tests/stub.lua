@@ -1,4 +1,4 @@
--- A stub WoW client, just enough to load Companion and play a short evening as Scarletfire (level 22 Feral Druid).
+-- A stub WoW client, just enough to load altstar and play a short evening as Scarletfire (level 22 Feral Druid).
 -- Frames accept any method; the APIs the addon reads answer from the tables below.
 unpack = unpack or table.unpack
 -- a fixed evening (2026-11-01, from 21:00 local) so the fixtures are the same on every run; each read moves 7 s

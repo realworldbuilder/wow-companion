@@ -1,5 +1,5 @@
--- Plays a short evening as Scarletfire under the stub client and checks what Companion saved.
--- Writes addon/tests/fixtures/Companion.lua (the SavedVariables file, as the game would) for the server's tests.
+-- Plays a short evening as Scarletfire under the stub client and checks what altstar saved.
+-- Writes addon/tests/fixtures/Altstar.lua (the SavedVariables file, as the game would) for the server's tests.
 -- Run from the repo root: lua addon/tests/run.lua
 package.path = "addon/tests/?.lua;" .. package.path
 local stub = require("stub")
@@ -10,19 +10,29 @@ local function check(ok, what)
   if not ok then failures = failures + 1; print("FAIL " .. what) end
 end
 
-local ns = stub.load("addon/Companion", "Companion")
-stub.fire("ADDON_LOADED", "Companion")
+-- the save from when the add-on was called Companion, as its stub hands it over
+CompanionDB = { settings = { shots = false }, characters = { ["Oldfriend-Moon Guard"] = { journal = { { kind = "note" } } } } }
+local ns = stub.load("addon/Altstar", "Altstar")
+stub.fire("ADDON_LOADED", "Altstar")
+local old = AltstarDB.characters["Oldfriend-Moon Guard"]
+check(old and old.journal[1].kind == "note" and AltstarDB.settings.shots == false, "the Companion save comes along")
+old.journal[2] = { kind = "new" }
+check(#CompanionDB.characters["Oldfriend-Moon Guard"].journal == 1 and CompanionDB.schema == nil, "and is not changed")
+ns.InitDB()
+check(#AltstarDB.characters["Oldfriend-Moon Guard"].journal == 2, "copied only once")
+AltstarDB, CompanionDB = nil, nil -- the evening below starts fresh
+ns.InitDB()
 stub.specReady = false -- the spec is not known yet right after login
 stub.fire("PLAYER_LOGIN")
 stub.fire("ZONE_CHANGED_NEW_AREA") -- first sight of Elwynn primes the list
 local pending = stub.timers
 stub.timers = {}
 for _, fn in ipairs(pending) do fn() end -- the login snapshot finds no spec and asks again later
-check(CompanionDB.characters["Scarletfire-Moon Guard"].snapshot == nil, "no snapshot without a spec")
+check(AltstarDB.characters["Scarletfire-Moon Guard"].snapshot == nil, "no snapshot without a spec")
 stub.specReady = true
 stub.flush()
 
-local me = CompanionDB.characters["Scarletfire-Moon Guard"]
+local me = AltstarDB.characters["Scarletfire-Moon Guard"]
 check(me and me.snapshot, "login takes a snapshot")
 local snap = me.snapshot
 check(snap.character.spec.id == 103 and snap.character.spec.name == "Feral", "spec")
@@ -96,9 +106,9 @@ stub.fire("CHAT_MSG_SAY", "The moon is bright tonight.", "Scarletfire-Azgalor", 
 stub.fire("CHAT_MSG_EMOTE", "bows low before the moonwell.", "Cassidy-Moon Guard", "", "", "", "", 0, 0, "", 0, 502, "Player-1-000002")
 stub.fire("CHAT_MSG_WHISPER", "psst, got any mageweave?", "Trader-Moon Guard") -- never read
 stub.fire("CHAT_MSG_PARTY", "pull in 3", "Cassidy-Moon Guard") -- party is off by default
-stub.slash("/companion note Pouncing Strikes makes the opener feel amazing.")
-stub.slash("/companion mark The Deadmines entrance")
-stub.slash("/companion photo")
+stub.slash("/altstar note Pouncing Strikes makes the opener feel amazing.")
+stub.slash("/altstar mark The Deadmines entrance")
+stub.slash("/altstar photo")
 stub.flush()
 
 local kindsSeen = {}
@@ -121,15 +131,15 @@ end
 check(own == 1 and other == 1, "one own line, one from another player")
 stub.gameTime = stub.gameTime + 5
 stub.fire("CHAT_MSG_SAY", "The moon is bright tonight.", "Scarletfire-Azgalor")
-stub.slash("/companion rp party on")
+stub.slash("/altstar rp party on")
 stub.fire("CHAT_MSG_PARTY", "pull in 3", "Cassidy-Moon Guard")
-stub.slash("/companion rp off")
+stub.slash("/altstar rp off")
 stub.fire("CHAT_MSG_SAY", "nobody hears this", "Scarletfire-Azgalor")
-stub.slash("/companion rp on")
+stub.slash("/altstar rp on")
 local chats = 0
 for _, e in ipairs(me.journal) do if e.kind == "chat" then chats = chats + 1 end end
 check(chats == 4, "the same line 5 s later counts, party counts once on, nothing while off; got " .. chats)
-check(CompanionDB.settings.rp == true and CompanionDB.settings.rpParty == true, "rp settings")
+check(AltstarDB.settings.rp == true and AltstarDB.settings.rpParty == true, "rp settings")
 -- scenes: strangers are noise unless you spoke lately or they name you
 stub.gameTime = stub.gameTime + 600
 stub.fire("CHAT_MSG_SAY", "WTS Mageweave 10g", "Trader-Moon Guard")              -- nobody's scene: dropped
@@ -138,14 +148,14 @@ stub.gameTime = stub.gameTime + 30
 stub.fire("CHAT_MSG_EMOTE", "waves at you.", "Cassidy-Moon Guard")               -- inside it: kept
 stub.gameTime = stub.gameTime + 600
 stub.fire("CHAT_MSG_SAY", "anyone need a port", "Mage-Moon Guard")               -- scene over: dropped
-stub.slash("/companion rp everyone on")
+stub.slash("/altstar rp everyone on")
 stub.gameTime = stub.gameTime + 5
 stub.fire("CHAT_MSG_SAY", "anyone need a port", "Mage-Moon Guard")               -- everyone on: kept
-stub.slash("/companion rp everyone off")
+stub.slash("/altstar rp everyone off")
 local after = 0
 for _, e in ipairs(me.journal) do if e.kind == "chat" then after = after + 1 end end
 check(after == chats + 3, "scenes keep the line that names me, her reply, and everyone-on; got " .. (after - chats))
-check(CompanionDB.settings.rpEveryone == false, "rpEveryone back off")
+check(AltstarDB.settings.rpEveryone == false, "rpEveryone back off")
 for _, e in ipairs(me.journal) do
   if e.kind == "achievement" then check(e.desc == "Reach level 20.", "achievement description survives the nil before it") end
 end
@@ -157,24 +167,24 @@ check(last and last.shot and last.shot:match("^%d%d%d%d%d%d_%d%d%d%d%d%d$"), "ph
 
 -- combat: the snapshot waits
 stub.combat = true
-stub.slash("/companion snap")
+stub.slash("/altstar snap")
 local before = me.snapshot.takenAt
 stub.combat = false
 stub.fire("PLAYER_REGEN_ENABLED")
 check(me.snapshot.reason == "command", "snapshot taken after combat")
 
-stub.slash("/companion mog")
+stub.slash("/altstar mog")
 check(me.mog and me.mog.code and me.mog.code:match("^MOG2;Scarletfire%-Moon Guard;4;1;11;H"), "Mogshot code")
 check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines - 1]:find(me.mog.code, 1, true), "the code is printed to chat")
 
-stub.slash("/companion") -- the one-line summary
+stub.slash("/altstar") -- the one-line summary
 local summary = DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines - 1]
 check(summary:find("Scarletfire", 1, true) and summary:find("Feral", 1, true) and summary:find("level 23", 1, true), "summary: " .. summary)
-check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion help", 1, true), "summary hints at help")
+check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/altstar help", 1, true), "summary hints at help")
 stub.slash("/comp help")
-check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion snap", 1, true) ~= nil
-  or DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/companion ", 1, true) ~= nil, "help lists /companion commands")
-check(SLASH_COMPANION1 == "/companion" and SLASH_COMPANION2 == "/comp" and ns.VERSION == "0.3.0" and ns.SITE == "Companion app", "names")
+check(DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/altstar snap", 1, true) ~= nil
+  or DEFAULT_CHAT_FRAME.lines[#DEFAULT_CHAT_FRAME.lines]:find("/altstar ", 1, true) ~= nil, "help lists /altstar commands")
+check(SLASH_ALTSTAR1 == "/altstar" and SLASH_ALTSTAR2 == "/companion" and ns.VERSION == "0.3.0" and ns.SITE == "altstar app", "names")
 check(RPSpecDB == nil, "no RPSpecDB global")
 -- logging out: the client says spec 0 again; the good snapshot must survive
 stub.specReady, stub.leaving = false, true
@@ -213,11 +223,11 @@ local function serialize(v, indent, out)
     out[#out + 1] = indent .. "}"
   end
 end
-local out = { "\nCompanionDB = " }
-serialize(CompanionDB, "", out)
+local out = { "\nAltstarDB = " }
+serialize(AltstarDB, "", out)
 out[#out + 1] = "\n"
 os.execute("mkdir -p addon/tests/fixtures")
-local f = assert(io.open("addon/tests/fixtures/Companion.lua", "w"))
+local f = assert(io.open("addon/tests/fixtures/Altstar.lua", "w"))
 f:write(table.concat(out))
 f:close()
 

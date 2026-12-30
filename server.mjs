@@ -1,6 +1,7 @@
-// WoW Companion: your character on your phone. One Node server (built-ins only) reads the Companion addon's
+// altstar: your character on your phone. One Node server (built-ins only) reads the altstar addon's
 // SavedVariables (from this computer's WoW folder, or from another Mac over ssh: lib/source.mjs), builds the phone's
 // model and serves the app on port 4210 to this computer, your home network and your tailnet. Nothing else can reach it.
+import "./lib/env.mjs";
 import { createServer } from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -33,7 +34,7 @@ const DATA = DATA_ROOT;
 const PORT = Number(process.env.PORT || 4210);
 // the main: opened first on every device. Everyone else is one tap on the name in the header.
 const MAIN = process.env.COMPANION_MAIN || "";
-// Who may connect: this computer, private home networks and Tailscale. COMPANION_HOST=127.0.0.1 keeps it to this computer.
+// Who may connect: this computer, private home networks and Tailscale. ALTSTAR_HOST=127.0.0.1 keeps it to this computer.
 const BIND = process.env.COMPANION_HOST || "0.0.0.0";
 const TAILNET = /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./;
 const PRIVATE = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/;
@@ -124,7 +125,7 @@ async function handle(req, res) {
     return json(res, out.error ? 503 : 200, out);
   }
   // the Forever character's next session (the Path tab)
-  if (/^\/api\/forever/.test(p) && !forever) return json(res, 404, { error: "the Path tab is off (COMPANION_PATH=1)" });
+  if (/^\/api\/forever/.test(p) && !forever) return json(res, 404, { error: "the Path tab is off (ALTSTAR_PATH=1)" });
   if (p === "/api/forever") return json(res, 200, forever.payload());
   if (p === "/api/forever/sync" && req.method === "POST") { await forever.tick(); return json(res, 200, forever.payload()); }
   if (p === "/api/forever/plan" && req.method === "POST") {
@@ -134,7 +135,7 @@ async function handle(req, res) {
   }
   // What changed: the newest Forever builds and hotfixes, sorted for this character (lib/changes.mjs)
   if ((m = /^\/api\/changes\/(.+)$/.exec(p))) {
-    if (!changes.on) return json(res, 404, { error: "What changed is off (COMPANION_PATCHES)" });
+    if (!changes.on) return json(res, 404, { error: "What changed is off (ALTSTAR_PATCHES)" });
     const c = sync.characters.get(m[1]);
     if (!c) return json(res, 404, { error: "no such character" });
     if (c.game !== "forever") return json(res, 200, { on: true, forever: false, entries: [] });
@@ -214,7 +215,7 @@ if (FOREVER_ON) {
 
 server().listen(PORT, BIND, () => {
   cloud.start(`http://127.0.0.1:${PORT}`);
-  console.log(`WoW Companion ${VERSION}: reading ${source.where}`);
+  console.log(`altstar ${VERSION}: reading ${source.where}`);
   console.log(`  this computer: http://localhost:${PORT}`);
   if (BIND !== "127.0.0.1") for (const a of lanAddresses()) console.log(`  your phone:    http://${a}:${PORT}   (same Wi-Fi${TAILNET.test(a) ? " or Tailscale" : ""}; Share → Add to Home Screen)`);
 });

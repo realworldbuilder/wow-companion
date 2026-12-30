@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// wow-companion: one command for everything outside the game.
-//   wow-companion                 start the phone app (same as `serve`)
-//   wow-companion export [opts]   print your character as JSON for any AI (or a script)
-//   wow-companion connect         a code that connects your phone, at home or away
-//   wow-companion mcp             an MCP server on stdio: Claude, Codex, Cursor, Gemini ask about your character
-//   wow-companion install-addon   copy the addon into your WoW AddOns folder
-//   wow-companion where           which WoW folder and file it reads
+// altstar: one command for everything outside the game.
+//   altstar                 start the phone app (same as `serve`)
+//   altstar export [opts]   print your character as JSON for any AI (or a script)
+//   altstar connect         a code that connects your phone, at home or away
+//   altstar mcp             an MCP server on stdio: Claude, Codex, Cursor, Gemini ask about your character
+//   altstar install-addon   copy the addon into your WoW AddOns folder
+//   altstar where           which WoW folder and file it reads
 // Node 20+, no dependencies.
+import "./lib/env.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,31 +25,31 @@ function opt(name) {
   return v && !v.startsWith("--") ? v : true;
 }
 
-const HELP = `WoW Companion ${VERSION}
+const HELP = `altstar ${VERSION}
 
-  wow-companion                       the phone app on http://localhost:4210 (and your Wi-Fi)
-  wow-companion export                every section of your newest character, as JSON
+  altstar                       the phone app on http://localhost:4210 (and your Wi-Fi)
+  altstar export                every section of your newest character, as JSON
       --character <name>              another character (name or Name-Realm)
       --only character,gear,talents   just these: ${SECTIONS.join(", ")}
       --days <n>                      journal days to include (3)
       --list                          the characters in the file
-      --file <Companion.lua>          read this file instead of looking for it
-  wow-companion connect               a code that connects your phone, at home or away
+      --file <Altstar.lua>          read this file instead of looking for it
+  altstar connect               a code that connects your phone, at home or away
       --shots                         send your screenshots too (they can show other players' names and chat)
       --chapters                      send your journal chapters too (they can quote other players)
-  wow-companion disconnect            delete everything stored online
-  wow-companion mcp                   MCP server on stdio (tools: list_characters, get_character)
-  wow-companion install-addon         copy the addon into Interface/AddOns
-  wow-companion where                 the WoW folder and file it reads
+  altstar disconnect            delete everything stored online
+  altstar mcp                   MCP server on stdio (tools: list_characters, get_character)
+  altstar install-addon         copy the addon into Interface/AddOns
+  altstar where                 the WoW folder and file it reads
 
-  COMPANION_WOW=<path to _retail_> when WoW is not in the usual place.
+  ALTSTAR_WOW=<path to _retail_> when WoW is not in the usual place.
 `;
 
 async function exportCmd() {
   const { characters } = await readCharacters({ file: typeof opt("file") === "string" ? opt("file") : undefined });
   if (opt("list")) return console.log(JSON.stringify(listing(characters), null, 2));
   const c = pick(characters, typeof opt("character") === "string" ? opt("character") : undefined);
-  if (!c) throw new Error(`no such character. Try: wow-companion export --list`);
+  if (!c) throw new Error(`no such character. Try: altstar export --list`);
   const only = typeof opt("only") === "string" ? opt("only").split(",").map(s => s.trim()).filter(s => SECTIONS.includes(s)) : SECTIONS;
   const days = Number(opt("days")) || 3;
   console.log(JSON.stringify(agentView(c.model, only, { days }), null, opt("pretty") ? 2 : 0));
@@ -56,11 +57,13 @@ async function exportCmd() {
 
 function installAddon() {
   const wow = findLocalWow();
-  if (!wow) throw new Error("World of Warcraft not found. Set COMPANION_WOW to your _retail_ folder and try again.");
-  const to = path.join(wow, "Interface", "AddOns", "Companion");
-  fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.rmSync(to, { recursive: true, force: true });
-  fs.cpSync(path.join(here, "addon", "Companion"), to, { recursive: true });
+  if (!wow) throw new Error("World of Warcraft not found. Set ALTSTAR_WOW to your _retail_ folder and try again.");
+  const addons = path.join(wow, "Interface", "AddOns"), to = path.join(addons, "Altstar");
+  fs.mkdirSync(addons, { recursive: true });
+  for (const name of ["Altstar", "Companion"]) { // Companion: the stub that hands over saves from the addon's old name
+    fs.rmSync(path.join(addons, name), { recursive: true, force: true });
+    fs.cpSync(path.join(here, "addon", name), path.join(addons, name), { recursive: true });
+  }
   console.log(`Installed the addon to ${to}\nRestart WoW (or log out to the character screen and back in), then type /companion.`);
 }
 
@@ -68,14 +71,14 @@ function installAddon() {
 async function connect() {
   const cloud = await import("./lib/cloud.mjs");
   const old = cloud.settings(), hub = (process.env.COMPANION_HUB || old?.hub || "").replace(/\/$/, "");
-  if (!hub) throw new Error("The hosted app is not open yet. On your own network, run wow-companion and open the address it prints.");
+  if (!hub) throw new Error("The hosted app is not open yet. On your own network, run altstar and open the address it prints.");
   const base = `http://127.0.0.1:${process.env.PORT || 4210}`;
   const up = () => fetch(`${base}/api/characters`).then(r => r.ok && r.json()).catch(() => null);
   const mine = !(await up());
   if (mine) await import("./server.mjs");
   let list = null;
   for (let i = 0; i < 60 && !(list = await up())?.characters?.length; i++) await new Promise(r => setTimeout(r, 500));
-  if (!list?.characters?.length) throw new Error("No character yet. In game, type /companion save, then try again.");
+  if (!list?.characters?.length) throw new Error("No character yet. In game, type /altstar save, then try again.");
   let s = old?.token && old.hub === hub ? old : { hub, token: (await cloud.call(hub, "POST", "new")).token };
   s = { ...s, shots: !!opt("shots"), chapters: !!opt("chapters") };
   cloud.saveSettings(s);
@@ -96,12 +99,12 @@ async function disconnect() {
 const TOOLS = [
   {
     name: "list_characters",
-    description: "List the World of Warcraft characters the Companion addon has saved: name, realm, level, race, spec, item level and when the snapshot was taken.",
+    description: "List the World of Warcraft characters the altstar addon has saved: name, realm, level, race, spec, item level and when the snapshot was taken.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "get_character",
-    description: "Read a World of Warcraft character as the game last saved it (the player types /companion save to refresh). " +
+    description: "Read a World of Warcraft character as the game last saved it (the player types /altstar save to refresh). " +
       "Sections: character (level, race, class, spec, ilvl, guild), stats, gear (every slot with item level and Wowhead link), " +
       "talents (active loadout with import string, every talent taken with its text, saved loadouts), keybinds (every key on every bar and modifier, " +
       "with what is bound there, plus each ability's tooltip), guide (the spec's opener and priority list with the player's own keys, talents still to learn), " +
@@ -152,8 +155,8 @@ function mcp() {
         return send({ id, result: {
           protocolVersion: params?.protocolVersion || "2025-06-18",
           capabilities: { tools: {} },
-          serverInfo: { name: "wow-companion", version: VERSION },
-          instructions: "Live read of the player's World of Warcraft character (gear, stats, talents, keybinds, spec guide, journal) from the Companion addon. If data looks stale, ask the player to type /companion save in game.",
+          serverInfo: { name: "altstar", version: VERSION },
+          instructions: "Live read of the player's World of Warcraft character (gear, stats, talents, keybinds, spec guide, journal) from the altstar addon. If data looks stale, ask the player to type /altstar save in game.",
         } });
       }
       if (method === "ping") return send({ id, result: {} });
@@ -180,8 +183,8 @@ try {
   else if (cmd === "install-addon") installAddon();
   else if (cmd === "where") {
     const f = await source.find().catch(e => ({ error: e.message }));
-    console.log(`reads: ${source.where} (${source.mode})\nfile:  ${f?.file || f?.error || "no Companion.lua yet"}`);
+    console.log(`reads: ${source.where} (${source.mode})\nfile:  ${f?.file || f?.error || "no Altstar.lua yet"}`);
   } else if (cmd === "help" || cmd === "--help" || cmd === "-h") console.log(HELP);
   else if (cmd === "--version" || cmd === "-v") console.log(VERSION);
   else { console.error(HELP); process.exit(2); }
-} catch (e) { console.error(`wow-companion: ${e.message}`); process.exit(1); }
+} catch (e) { console.error(`altstar: ${e.message}`); process.exit(1); }

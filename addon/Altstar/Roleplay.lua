@@ -8,7 +8,7 @@ local LINE_MAX = 255   -- the client's own limit on a chat line
 local DEDUPE = 2       -- seconds: the client can hand the same line to two events
 -- A scene: in a capital everyone in earshot is noise, so by default another player's line is kept only while a
 -- scene is open. Your own line opens one (OWN_SCENE seconds), a kept reply keeps it open a little longer
--- (REPLY_SCENE), and a line that says your name is always kept and opens one. /companion rp everyone on records all.
+-- (REPLY_SCENE), and a line that says your name is always kept and opens one. /altstar rp everyone on records all.
 local OWN_SCENE = 120
 local REPLY_SCENE = 60
 
@@ -99,7 +99,7 @@ ns.Command("rp", "on|off, party on|off, everyone on|off: remember what is said i
   local scope, state = arg:match("^(%a+)%s*(%S*)$")
   if not (scope and SCOPES[scope]) then scope, state = nil, arg end
   if state == "on" or state == "off" then
-    CompanionDB.settings[scope and SCOPES[scope] or "rp"] = (state == "on")
+    AltstarDB.settings[scope and SCOPES[scope] or "rp"] = (state == "on")
   end
   ns.Print(("roleplay chat is %s; party and raid chat %s; %s."):format(
     ns.Setting("rp") and "on" or "off", ns.Setting("rpParty") and "on" or "off",

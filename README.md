@@ -1,4 +1,6 @@
-# WoW Companion
+# altstar ✦
+
+*a little piece of another world.*
 
 **Your World of Warcraft character, on your phone and in your AI.** One free addon saves your talents, every keybind
 on every bar and form, your gear, a spec guide wired to your own keys and a journal of your nights. A small app on
@@ -12,9 +14,11 @@ your computer shows it on your phone, and an MCP server lets Claude, ChatGPT, Co
 
 ## Install
 
-1. **The addon.** Download `Companion-<version>.zip` from [Releases](https://github.com/realworldbuilder/wow-companion/releases/latest)
+1. **The addon.** Download `Altstar-<version>.zip` from [Releases](https://github.com/realworldbuilder/wow-companion/releases/latest)
    and unzip it into `World of Warcraft/_retail_/Interface/AddOns`. (Or, with Node: `npx github:realworldbuilder/wow-companion install-addon`.)
-2. **In game,** type `/companion save`.
+   Coming from WoW Companion? The zip's `Companion` folder replaces the old add-on and hands its characters and journal
+   to altstar the first time you log in. The old save file is not changed.
+2. **In game,** type `/altstar save`.
 3. **The phone app.** On the computer that runs WoW, with [Node 20+](https://nodejs.org):
 
    ```bash
@@ -31,12 +35,12 @@ players' chat and names are removed first ([privacy](https://realworldbuilder.gi
 and `disconnect` deletes everything. It is not open to everyone yet, so it asks for the address of a hub:
 
 ```bash
-COMPANION_HUB=<address> npx github:realworldbuilder/wow-companion connect
+ALTSTAR_HUB=<address> npx github:realworldbuilder/wow-companion connect
 ```
 
 To run your own hub, see [`cloud/README.md`](cloud/README.md).
 
-WoW in an unusual folder? `COMPANION_WOW="D:\Games\World of Warcraft\_retail_"`.
+WoW in an unusual folder? `ALTSTAR_WOW="D:\Games\World of Warcraft\_retail_"`.
 
 ## Your AI
 
@@ -71,7 +75,7 @@ npx github:realworldbuilder/wow-companion export --only talents,keybinds    # --
 - **Build:** every spec's saved loadouts with Copy, every talent with its description.
 - **Keys:** each form and modifier layer as a keyboard, the spell on every key; tap for the tooltip.
 - **Guide:** the spec guide with the key you actually bound on every step, talents learned/next/later, habits, and
-  a warning for any step that is not on a key. Guides are one Lua file each in `addon/Companion/Guides/`
+  a warning for any step that is not on a key. Guides are one Lua file each in `addon/Altstar/Guides/`
   (Feral Druid, Marksmanship Hunter so far; pull requests welcome). After editing one, run
   `lua tools/export-guides.lua` so the app has it for older snapshots.
 - **Journal:** levels, zones, bosses, deaths, mounts, notes, screenshots and (with roleplay on) what you say aloud.
@@ -82,23 +86,23 @@ npx github:realworldbuilder/wow-companion export --only talents,keybinds    # --
 
 | Command | What it does |
 |---|---|
-| `/companion` | who you are, one line |
-| `/companion snap` | take the snapshot now (also on login, level, spec, talent, gear, bar and binding changes) |
-| `/companion save` | write the file now (reloads the UI); the app sees it within 15 s |
-| `/companion note <text>` / `mark [text]` | a journal line / with a picture |
-| `/companion photo` | a screenshot with the UI hidden: the phone's hero picture |
-| `/companion mog` | the look code |
-| `/companion rp on\|off`, `rp party on\|off`, `rp everyone on\|off` | record /say /emote /yell as the journal's chat: your own lines, replies within a scene (2 min after you speak, 1 min after a kept reply) and lines that name you; `everyone` keeps all of earshot; `party` adds the group |
-| `/companion shots on\|off`, `journal on\|off` | pictures at level ups and marks; the journal itself |
+| `/altstar` | who you are, one line |
+| `/altstar snap` | take the snapshot now (also on login, level, spec, talent, gear, bar and binding changes) |
+| `/altstar save` | write the file now (reloads the UI); the app sees it within 15 s |
+| `/altstar note <text>` / `mark [text]` | a journal line / with a picture |
+| `/altstar photo` | a screenshot with the UI hidden: the phone's hero picture |
+| `/altstar mog` | the look code |
+| `/altstar rp on\|off`, `rp party on\|off`, `rp everyone on\|off` | record /say /emote /yell as the journal's chat: your own lines, replies within a scene (2 min after you speak, 1 min after a kept reply) and lines that name you; `everyone` keeps all of earshot; `party` adds the group |
+| `/altstar shots on\|off`, `journal on\|off` | pictures at level ups and marks; the journal itself |
 
 The addon only reads what the game tells it, stores plain values, never secret values, never whispers, never touches
 the combat log or a protected API, and has no network access. WoW writes addon files only on `/reload` and logout,
-so the phone is as fresh as the last `/companion save`.
+so the phone is as fresh as the last `/altstar save`.
 
 ## How it works
 
 ```
-WoW ──► addon/Companion ──► WTF/Account/<acct>/SavedVariables/Companion.lua  (+ Screenshots/)
+WoW ──► addon/Altstar ──► WTF/Account/<acct>/SavedVariables/Altstar.lua  (+ Screenshots/)
                                         │ read every 15 s (this computer, or another Mac over ssh)
                                         ▼
         companion.mjs → server.mjs: lib/source → lib/load (Lua parsed as data, never run) → lib/model
@@ -110,15 +114,15 @@ Node built-ins only, no dependencies. The server answers this computer, private 
 
 | Variable | |
 |---|---|
-| `COMPANION_WOW` | the `_retail_` folder, when it is not found by itself |
-| `COMPANION_MAC`, `COMPANION_RETAIL` | read the game from another Mac over ssh (key login) instead; see `contrib/` for a launchd service |
-| `PORT` (4210), `COMPANION_HOST` | `COMPANION_HOST=127.0.0.1` keeps it to this computer |
-| `COMPANION_DATA` | where the app keeps its copy, icons and notes (`~/.wow-companion`) |
-| `COMPANION_MAIN` | the character to open first |
-| `COMPANION_FILE` | `export` and `mcp` read this file instead of looking |
-| `COMPANION_CLAUDE`, `COMPANION_TZ` | the `claude` binary for chapters; the journal's time zone |
-| `COMPANION_PATH=1` | the author's WoW Forever "Path" tab (see `docs/internals.md`); needs the author's Forever Guide project beside it (not public yet) |
-| `COMPANION_PATCHES`, `COMPANION_PATCHES_URL`, `COMPANION_CHANGES_DAYS` | the "What changed" card on Path: a folder of patch-watcher reports, where their full pages are served, and how many days back (14) |
+| `ALTSTAR_WOW` | the `_retail_` folder, when it is not found by itself |
+| `ALTSTAR_MAC`, `ALTSTAR_RETAIL` | read the game from another Mac over ssh (key login) instead; see `contrib/` for a launchd service |
+| `PORT` (4210), `ALTSTAR_HOST` | `ALTSTAR_HOST=127.0.0.1` keeps it to this computer |
+| `ALTSTAR_DATA` | where the app keeps its copy, icons and notes (`~/.wow-companion`) |
+| `ALTSTAR_MAIN` | the character to open first |
+| `ALTSTAR_FILE` | `export` and `mcp` read this file instead of looking |
+| `ALTSTAR_CLAUDE`, `ALTSTAR_TZ` | the `claude` binary for chapters; the journal's time zone |
+| `ALTSTAR_PATH=1` | the author's WoW Forever "Path" tab (see `docs/internals.md`); needs the author's Forever Guide project beside it (not public yet) |
+| `ALTSTAR_PATCHES`, `ALTSTAR_PATCHES_URL`, `ALTSTAR_CHANGES_DAYS` | the "What changed" card on Path: a folder of patch-watcher reports, where their full pages are served, and how many days back (14) |
 
 ## Develop
 
@@ -126,11 +130,11 @@ Node built-ins only, no dependencies. The server answers this computer, private 
 node companion.mjs                 # the app
 npm test                           # node --test test/*.test.mjs and the addon under a stub client (lua addon/tests/run.lua)
 node tools/demo.mjs                # rebuild the site's static demo from test/fixtures/Companion.lua
-scripts/pack.sh                    # dist/Companion-<version>.zip
+scripts/pack.sh                    # dist/Altstar-<version>.zip
 node tools/shoot.mjs http://127.0.0.1:4210/#keys shot.png   # phone-sized screenshot (Chrome)
 ```
 
-Release: bump the version in `package.json`, `addon/Companion/Companion.toc` and `Core.lua`, then push a tag
+Release: bump the version in `package.json`, `addon/Altstar/Altstar.toc` and `Core.lua`, then push a tag
 `v<version>`; the workflow attaches the zip to a GitHub Release.
 
 ## Roadmap

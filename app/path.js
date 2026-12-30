@@ -124,7 +124,7 @@ function changesCard() {
 function changesHTML() {
   const ch = pathState.changes, c = foreverCharacter();
   const back = `<a class="back" href="#path">‹ Path</a>`;
-  if (!ch?.forever) return `${back}<div class="empty-state"><div class="display">What changed</div><p>${CHANGES_ON ? "No Forever character to sort the changes for yet." : "The server has no patch reports to read (COMPANION_PATCHES)."}</p></div>`;
+  if (!ch?.forever) return `${back}<div class="empty-state"><div class="display">What changed</div><p>${CHANGES_ON ? "No Forever character to sort the changes for yet." : "The server has no patch reports to read (ALTSTAR_PATCHES)."}</p></div>`;
   return `${back}
   <h1 class="display chgtitle">What changed</h1>
   <p class="muted small">Forever client builds and hotfixes from the last ${ch.days} days, newest first. Sorted for ${esc(c?.name || "you")}, a level ${ch.level} ${esc(ch.class)}: your class's spells (marked when they are on your bars or among your talents), and gear you wear or can wear from level ${Math.max(1, ch.level - 5)} to ${ch.level + 10}.</p>

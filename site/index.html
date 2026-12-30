@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WoW Companion: your World of Warcraft character on your phone and in your AI</title>
+<title>altstar: your World of Warcraft character on your phone and in your AI</title>
 <meta name="description" content="A free, open source WoW addon. Your talents, every keybind, gear, a spec guide wired to your own keys and a journal of your nights, on your phone and readable by Claude, ChatGPT, Codex and Gemini over MCP.">
-<meta property="og:title" content="WoW Companion">
+<meta property="og:title" content="altstar">
 <meta property="og:description" content="Your World of Warcraft character on your phone and in your AI. Free addon, open source.">
 <meta property="og:image" content="https://realworldbuilder.github.io/wow-companion/img/og.png">
 <meta property="og:type" content="website">
@@ -144,7 +144,7 @@ footer a { color: var(--muted); }
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <nav class="island" aria-label="Main">
-  <a class="brand" href="#top"><img src="demo/apple-touch-icon.png" alt="">Companion</a>
+  <a class="brand" href="#top"><img src="demo/apple-touch-icon.png" alt="">altstar</a>
   <div class="links"><a href="#features">Features</a><a href="#ai">AI</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/realworldbuilder/wow-companion">GitHub</a></div>
   <a class="btn primary small" href="#install">Install free</a>
 </nav>
@@ -162,7 +162,7 @@ footer a { color: var(--muted); }
       <div class="proof"><span>Open source, MIT</span><span>Nothing leaves your computer</span><span>Retail 12.1</span></div>
     </div>
     <div class="phone">
-      <iframe src="demo/#character" title="Live demo of the Companion phone app: a level 80 Marksmanship Hunter" loading="eager"></iframe>
+      <iframe src="demo/#character" title="Live demo of the altstar phone app: a level 80 Marksmanship Hunter" loading="eager"></iframe>
       <div class="tag">Live demo. Tap the tabs.</div>
     </div>
   </section>
@@ -171,7 +171,7 @@ footer a { color: var(--muted); }
     <div class="reveal">
       <div class="eyebrow">What you get</div>
       <h2>Everything the armory never showed you</h2>
-      <p class="lede" style="margin-top:16px">Websites see your gear. Companion sees how you actually play: the keys under your fingers, the loadout you swapped to last night, the boss that killed you twice.</p>
+      <p class="lede" style="margin-top:16px">Websites see your gear. altstar sees how you actually play: the keys under your fingers, the loadout you swapped to last night, the boss that killed you twice.</p>
     </div>
     <div class="grid3">
       <article class="card reveal"><img class="shot" src="img/keys.png" alt="The Keys tab: a keyboard with the spell icon on every bound key, with Main, Shift and Ctrl bar layers" loading="lazy">
@@ -190,14 +190,14 @@ footer a { color: var(--muted); }
   </section>
 
   <section class="tagline" aria-label="Tagline">
-    <p data-words>Play the game. <span class="g">Read your character</span> anywhere else.</p>
+    <p data-words>a little piece of <span class="g">another world.</span></p>
   </section>
 
   <section id="ai">
     <div class="reveal">
       <div class="eyebrow">For your AI</div>
       <h2>Ask about your character, not a generic one</h2>
-      <p class="lede" style="margin-top:16px">Companion ships an MCP server. Claude Code, Claude Desktop, Codex, Cursor and Gemini CLI read your talents, keys, gear and journal directly, one section at a time, so the answer is about your build.</p>
+      <p class="lede" style="margin-top:16px">altstar ships an MCP server. Claude Code, Claude Desktop, Codex, Cursor and Gemini CLI read your talents, keys, gear and journal directly, one section at a time, so the answer is about your build.</p>
     </div>
     <div class="ai">
       <div class="chat reveal" aria-label="Example conversation">
@@ -229,9 +229,9 @@ footer a { color: var(--muted); }
     </div>
     <div class="steps">
       <div class="step reveal"><div><h3>Add the addon</h3>
-        <p>Download <a href="https://github.com/realworldbuilder/wow-companion/releases/latest">the latest Companion zip</a> and unzip it into <code>World of Warcraft/_retail_/Interface/AddOns</code>. Already have Node? <code>npx github:realworldbuilder/wow-companion install-addon</code> does it for you.</p></div></div>
+        <p>Download <a href="https://github.com/realworldbuilder/wow-companion/releases/latest">the latest altstar zip</a> and unzip it into <code>World of Warcraft/_retail_/Interface/AddOns</code>. Already have Node? <code>npx github:realworldbuilder/wow-companion install-addon</code> does it for you.</p></div></div>
       <div class="step reveal"><div><h3>Save once in game</h3>
-        <p>Log in and type <code>/companion save</code>. The addon snapshots your character on login, level ups and every talent, gear or keybind change; saving writes it to disk.</p></div></div>
+        <p>Log in and type <code>/altstar save</code>. The addon snapshots your character on login, level ups and every talent, gear or keybind change; saving writes it to disk.</p></div></div>
       <div class="step reveal"><div><h3>Open it on your phone</h3>
         <p>On the computer that runs WoW, with <a href="https://nodejs.org">Node 20 or newer</a>:</p>
         <div class="copy"><pre><code>npx github:realworldbuilder/wow-companion</code></pre><button type="button">Copy</button></div>
@@ -241,12 +241,12 @@ footer a { color: var(--muted); }
 
   <section id="compare">
     <div class="reveal">
-      <div class="eyebrow">Why Companion</div>
+      <div class="eyebrow">Why altstar</div>
       <h2>More than a data dump</h2>
     </div>
     <div class="reveal" style="overflow-x:auto">
       <table class="cmp">
-        <thead><tr><th></th><th>Companion</th><th>Typical export addons</th></tr></thead>
+        <thead><tr><th></th><th>altstar</th><th>Typical export addons</th></tr></thead>
         <tbody>
           <tr><td>Phone app</td><td>Yes, five tabs, home screen icon</td><td>No</td></tr>
           <tr><td>Keybinds per bar, form and modifier</td><td>Yes, drawn as a keyboard</td><td>Action bar slots</td></tr>
@@ -264,11 +264,11 @@ footer a { color: var(--muted); }
     <div style="margin-top:40px" class="reveal">
       <details><summary>Is it allowed? Will it get me banned?</summary><p>It only reads what any addon may read and stores plain values in its SavedVariables file. It never automates input, never reads the combat log, never calls a protected API and has no network access in game.</p></details>
       <details><summary>Does my data go anywhere?</summary><p>No. The app runs on your own computer and only answers your own computer, your home network and your tailnet. Icons are fetched from Wowhead's public CDN. The AI only sees what you ask it to read.</p></details>
-      <details><summary>Why does the phone lag behind the game?</summary><p>WoW only writes addon files on /reload and logout. Type <code>/companion save</code> and the phone has it within 15 seconds.</p></details>
-      <details><summary>Windows or Mac?</summary><p>Both. The app finds WoW in the usual folders; if yours is elsewhere, set <code>COMPANION_WOW</code> to your <code>_retail_</code> folder.</p></details>
+      <details><summary>Why does the phone lag behind the game?</summary><p>WoW only writes addon files on /reload and logout. Type <code>/altstar save</code> and the phone has it within 15 seconds.</p></details>
+      <details><summary>Windows or Mac?</summary><p>Both. The app finds WoW in the usual folders; if yours is elsewhere, set <code>ALTSTAR_WOW</code> to your <code>_retail_</code> folder.</p></details>
       <details><summary>Classic, or WoW Forever?</summary><p>Retail today. Classic flavours are next; the addon reads little that differs.</p></details>
       <details><summary>Which specs have guides?</summary><p>Feral Druid and Marksmanship Hunter so far. Every other spec still gets keys, talents, gear and the journal. A guide is one small Lua file; pull requests are welcome.</p></details>
-      <details><summary>Can my laptop run the game and another machine run the app?</summary><p>Yes. Set <code>COMPANION_MAC</code> to the Mac that runs WoW and the server reads it over ssh. That is how its author runs it: game on a MacBook, app on an always on Mac mini.</p></details>
+      <details><summary>Can my laptop run the game and another machine run the app?</summary><p>Yes. Set <code>ALTSTAR_MAC</code> to the Mac that runs WoW and the server reads it over ssh. That is how its author runs it: game on a MacBook, app on an always on Mac mini.</p></details>
       <details><summary>Who writes the journal chapters?</summary><p>Claude Code, if you have it installed and logged in. Without it you still get the full timeline.</p></details>
     </div>
   </section>
@@ -283,7 +283,7 @@ footer a { color: var(--muted); }
 </main>
 
 <footer>
-  <span>WoW Companion · MIT licensed</span>
+  <span>altstar · MIT licensed</span>
   <a href="https://github.com/realworldbuilder/wow-companion">Source</a>
   <a href="https://github.com/realworldbuilder/wow-companion/issues">Report a bug</a>
   <a href="privacy.html">Privacy</a>

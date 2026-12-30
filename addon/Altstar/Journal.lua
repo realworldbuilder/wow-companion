@@ -91,7 +91,7 @@ end)
 -- Your words outrank anything the API says.
 ns.Command("note", "<text>: a line in your journal", function(text)
   text = ns.CleanText(text, 500)
-  if not text then ns.Print("write something after /companion note.") return end
+  if not text then ns.Print("write something after /altstar note.") return end
   ns.Remember("note", { text = text }, false)
   ns.Print("noted.")
 end)
@@ -102,6 +102,6 @@ ns.Command("mark", "[text]: a note with a picture", function(text)
 end)
 
 ns.Command("journal", "on|off: remember moments", function(arg)
-  if arg == "on" or arg == "off" then CompanionDB.settings.journal = (arg == "on") end
+  if arg == "on" or arg == "off" then AltstarDB.settings.journal = (arg == "on") end
   ns.Print("the journal is " .. (ns.Setting("journal") and "on" or "off") .. ".")
 end)

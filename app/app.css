@@ -1,4 +1,4 @@
-/* WoW Companion. "Night elf at dusk": an ink night lit by violet, warm Warcraft gold, Cinzel for names and titles, SF for the
+/* altstar. "Night elf at dusk": an ink night lit by violet, warm Warcraft gold, Cinzel for names and titles, SF for the
    rest. One system for every tab; tokens first, then layout, then components, then each tab. DESIGN.md explains it. */
 @font-face { font-family: Cinzel; src: url(/fonts/Cinzel.ttf) format("truetype"); font-weight: 400 900; font-display: swap; }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

@@ -16,12 +16,12 @@ function untilText(sec) {
 function freshNote(d) {
   const taken = (d.model.progress?.at || d.model.meta.takenAt || 0) * 1000;
   const days = Math.floor((Date.now() - taken) / DAY_MS);
-  const off = /^no Companion\.lua/.test(state.sync?.lastError || "");
+  const off = /^no Altstar\.lua/.test(state.sync?.lastError || "");
   if (!off && d.model.progress && days < 7) return "";
   const when = new Date(taken).toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  return `<div class="card notice"><h3>${off ? "Companion is not saving" : d.model.progress ? "This is an old save" : "Waiting for the new add-on"}</h3>
-    <p>What you see is from ${esc(when)}.${off ? " The game has no Companion file, which usually means the add-on is switched off." : ""}</p>
-    <ol>${off ? "<li>On the character screen, open <b>AddOns</b> and tick <b>Companion</b>.</li>" : ""}<li>Log in to ${esc(d.name)}.</li><li>Type <b>/companion save</b>, or log out.</li></ol>
+  return `<div class="card notice"><h3>${off ? "altstar is not saving" : d.model.progress ? "This is an old save" : "Waiting for the new add-on"}</h3>
+    <p>What you see is from ${esc(when)}.${off ? " The game has no altstar file, which usually means the add-on is switched off." : ""}</p>
+    <ol>${off ? "<li>On the character screen, open <b>AddOns</b> and tick <b>altstar</b>.</li>" : ""}<li>Log in to ${esc(d.name)}.</li><li>Type <b>/altstar save</b>, or log out.</li></ol>
     ${d.model.progress ? "" : `<p class="muted small">After that this page also shows your level, Great Vault, keystones, raid bosses, renown, currencies, professions and quests.</p>`}</div>`;
 }
 

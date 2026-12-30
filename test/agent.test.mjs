@@ -44,7 +44,7 @@ test("MCP: initialize, list tools, call get_character", async () => {
   while (lines.length < 4 && Date.now() < deadline) await new Promise(r => setTimeout(r, 50));
   p.kill();
   const by = Object.fromEntries(lines.map(l => [l.id, l]));
-  assert.equal(by[1].result.serverInfo.name, "wow-companion");
+  assert.equal(by[1].result.serverInfo.name, "altstar");
   assert.deepEqual(by[2].result.tools.map(t => t.name), ["list_characters", "get_character"]);
   const got = JSON.parse(by[3].result.content[0].text);
   assert.equal(got.talents.heroTree, "Dark Ranger");

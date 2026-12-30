@@ -1,4 +1,4 @@
-// Companion: the phone's view of one character. Vanilla JS, hash-routed tabs, polls the server every 30 s.
+// altstar: the phone's view of one character. Vanilla JS, hash-routed tabs, polls the server every 30 s.
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const PATH_ON = !!(window.COMPANION && window.COMPANION.path); // the Forever Path tab: only where the server has it
@@ -119,8 +119,8 @@ function renderSync() {
 }
 // the header: the character's face, name and level; tap to switch when there are several
 function setMe(name, kicker, art, many) {
-  $("#men").textContent = name || "Companion";
-  $("#mek").textContent = kicker || "WoW Companion";
+  $("#men").textContent = name || "altstar";
+  $("#mek").textContent = kicker || "altstar ✦";
   $("#who").classList.toggle("many", !!many);
   const av = $("#avatar");
   if (av.dataset.art === (art || "")) return;
@@ -207,7 +207,7 @@ function render() {
     if (!state.data) { v.innerHTML = ""; refresh(true); return; }
   }
   if (!state.data) {
-    v.innerHTML = `<div class="empty-state"><div class="display">No character yet</div><p>Log in with the Companion addon on, then type <b>/companion save</b>. The app checks the game's saved file every 15 seconds.</p>${state.sync?.lastError ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
+    v.innerHTML = `<div class="empty-state"><div class="display">No character yet</div><p>Log in with the altstar addon on, then type <b>/altstar save</b>. The app checks the game's saved file every 15 seconds.</p>${state.sync?.lastError ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
     return;
   }
   v.innerHTML = ({ path: week, character, build, keys, guide, journal })[state.tab](state.data);
@@ -305,7 +305,7 @@ function build(d) {
   const t = d.model.talents;
   if (!t && d.game === "forever" && d.model.forever?.kitAt) return `<div class="empty-state"><div class="display">No talents came back</div><p>The add-on saved ${esc(d.name)}'s bars and gear, but the game answered with no talents.</p></div>`;
   if (!t && d.game === "forever") return foreverEmpty("Talents", "talents");
-  if (!t) return `<div class="empty-state"><div class="display">No talents yet</div><p>Take a snapshot in game: /companion snap, then /companion save.</p></div>`;
+  if (!t) return `<div class="empty-state"><div class="display">No talents yet</div><p>Take a snapshot in game: /altstar snap, then /altstar save.</p></div>`;
   if (d.game === "forever" && !t.nodes.length) return `<div class="empty-state"><div class="display">No talents yet</div><p>${esc(d.name)} is level ${esc(d.level)} with no talent points spent. They show here after the next save.</p></div>`;
   const groups = [["hero", t.hero ? `Hero: ${t.hero}` : "Hero talents"], ["spec", `${d.model.character.spec || "Spec"} talents`], ["class", `${d.model.character.class} talents`]];
   const loadouts = d.loadouts || [];
@@ -321,7 +321,7 @@ function build(d) {
   ${loadouts.length ? Object.entries(bySpec).map(([spec, ls]) => `<div class="card"><h3>${esc(spec)}</h3>${ls.map(l => `
     <div class="row"><div class="t"><div class="n">${esc(l.name)} ${l.active ? '<span class="rank" style="color:var(--uncommon)">active</span>' : ""}</div><div class="d">${l.importString ? "Import string ready" : "Open this spec once in game to capture it"}</div></div>
       ${l.importString ? `<button class="btn" data-copy="${esc(l.importString)}">Copy</button>` : ""}</div>`).join("")}</div>`).join("")
-    : `<div class="card"><div class="row"><div class="t"><div class="n">${esc(d.model.character.spec || "Current spec")} ${t.loadout ? "· " + esc(t.loadout) : ""}</div><div class="d">${t.importString ? "Import string ready. Every spec's saved loadouts appear once the Companion addon is on." : "No import string yet."}</div></div>
+    : `<div class="card"><div class="row"><div class="t"><div class="n">${esc(d.model.character.spec || "Current spec")} ${t.loadout ? "· " + esc(t.loadout) : ""}</div><div class="d">${t.importString ? "Import string ready. Every spec's saved loadouts appear once the altstar addon is on." : "No import string yet."}</div></div>
       ${t.importString ? `<button class="btn" data-copy="${esc(t.importString)}">Copy</button>` : ""}</div>
       ${t.calcUrl ? `<div class="actions"><a class="btn" href="${esc(t.calcUrl)}" target="_blank" rel="noopener">Open in Wowhead</a></div>` : ""}</div>`}`;
   return `${codeHTML}${loadoutsHTML}

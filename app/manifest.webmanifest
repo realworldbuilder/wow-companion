@@ -1,6 +1,6 @@
 {
-  "name": "WoW Companion",
-  "short_name": "Companion",
+  "name": "altstar",
+  "short_name": "altstar",
   "start_url": "/#path",
   "display": "standalone",
   "background_color": "#0e0920",

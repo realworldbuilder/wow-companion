@@ -1,5 +1,5 @@
 window.COMPANION_DEMO = true;
-// Companion: the phone's view of one character. Vanilla JS, hash-routed tabs, polls the server every 30 s.
+// altstar: the phone's view of one character. Vanilla JS, hash-routed tabs, polls the server every 30 s.
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const PATH_ON = !!(window.COMPANION && window.COMPANION.path); // the Forever Path tab: only where the server has it
@@ -30,10 +30,18 @@ function tileHTML(kind, id, letter, cls = "") {
   return `<span class="tile ${cls}">${url ? `<img src="${url}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:${JSON.stringify((letter || "?").slice(0, 1))}}))">` : fallback}</span>`;
 }
 async function copyText(text) {
+  // The Clipboard API needs https or localhost: over plain http, the iPhone app included, it is not there.
   try { await navigator.clipboard.writeText(text); toast("Copied"); return; } catch { /* http or no gesture */ }
-  const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.focus(); ta.select();
-  try { document.execCommand("copy"); toast("Copied"); } catch { toast("Long-press the code to copy"); }
+  // readOnly keeps the iPhone keyboard down; 16px keeps Safari from zooming in
+  const ta = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px"; document.body.appendChild(ta);
+  ta.focus({ preventScroll: true }); ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { /* refused: it can also just return false */ }
   ta.remove();
+  if (ok) return toast("Copied");
+  $("#sheetcard").innerHTML = `<h2 class="sheet-title">Copy it by hand</h2><p class="small muted">This browser blocked the copy. Select the code below and copy it.</p><div class="code">${esc(text)}</div>`;
+  $("#sheet").hidden = false; $("#sheetcard").scrollTop = 0;
 }
 
 // --- data ---------------------------------------------------------------------------------------------------
@@ -112,8 +120,8 @@ function renderSync() {
 }
 // the header: the character's face, name and level; tap to switch when there are several
 function setMe(name, kicker, art, many) {
-  $("#men").textContent = name || "Companion";
-  $("#mek").textContent = kicker || "WoW Companion";
+  $("#men").textContent = name || "altstar";
+  $("#mek").textContent = kicker || "altstar ✦";
   $("#who").classList.toggle("many", !!many);
   const av = $("#avatar");
   if (av.dataset.art === (art || "")) return;
@@ -200,7 +208,7 @@ function render() {
     if (!state.data) { v.innerHTML = ""; refresh(true); return; }
   }
   if (!state.data) {
-    v.innerHTML = `<div class="empty-state"><div class="display">No character yet</div><p>Log in with the Companion addon on, then type <b>/companion save</b>. The app checks the game's saved file every 15 seconds.</p>${state.sync?.lastError ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
+    v.innerHTML = `<div class="empty-state"><div class="display">No character yet</div><p>Log in with the altstar addon on, then type <b>/altstar save</b>. The app checks the game's saved file every 15 seconds.</p>${state.sync?.lastError ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
     return;
   }
   v.innerHTML = ({ path: week, character, build, keys, guide, journal })[state.tab](state.data);
@@ -298,22 +306,26 @@ function build(d) {
   const t = d.model.talents;
   if (!t && d.game === "forever" && d.model.forever?.kitAt) return `<div class="empty-state"><div class="display">No talents came back</div><p>The add-on saved ${esc(d.name)}'s bars and gear, but the game answered with no talents.</p></div>`;
   if (!t && d.game === "forever") return foreverEmpty("Talents", "talents");
-  if (!t) return `<div class="empty-state"><div class="display">No talents yet</div><p>Take a snapshot in game: /companion snap, then /companion save.</p></div>`;
+  if (!t) return `<div class="empty-state"><div class="display">No talents yet</div><p>Take a snapshot in game: /altstar snap, then /altstar save.</p></div>`;
   if (d.game === "forever" && !t.nodes.length) return `<div class="empty-state"><div class="display">No talents yet</div><p>${esc(d.name)} is level ${esc(d.level)} with no talent points spent. They show here after the next save.</p></div>`;
   const groups = [["hero", t.hero ? `Hero: ${t.hero}` : "Hero talents"], ["spec", `${d.model.character.spec || "Spec"} talents`], ["class", `${d.model.character.class} talents`]];
   const loadouts = d.loadouts || [];
   const bySpec = {};
   for (const l of loadouts) (bySpec[l.spec || "?"] ||= []).push(l);
-  // On Forever the retail Companion add-on and its import strings do not apply: talents only.
+  // Forever: one code, for the talents as they stand (Kit.lua's talents.importString); it has no saved loadouts.
+  const codeHTML = d.game !== "forever" ? "" : `
+  <h2>Talent code</h2>
+  <div class="card">${t.importString ? `<div class="small muted">Copy it, then paste it into the talent window's import box in game.</div><div class="code">${esc(t.importString)}</div><div class="actions"><button class="btn gold" data-copy="${esc(t.importString)}">Copy code</button></div>`
+    : `<div class="small muted">No code saved yet. Type <b>/reload</b> in game to save the talents again.</div>`}</div>`;
   const loadoutsHTML = d.game === "forever" && !loadouts.length ? "" : `
   <h2>Loadouts</h2>
   ${loadouts.length ? Object.entries(bySpec).map(([spec, ls]) => `<div class="card"><h3>${esc(spec)}</h3>${ls.map(l => `
     <div class="row"><div class="t"><div class="n">${esc(l.name)} ${l.active ? '<span class="rank" style="color:var(--uncommon)">active</span>' : ""}</div><div class="d">${l.importString ? "Import string ready" : "Open this spec once in game to capture it"}</div></div>
       ${l.importString ? `<button class="btn" data-copy="${esc(l.importString)}">Copy</button>` : ""}</div>`).join("")}</div>`).join("")
-    : `<div class="card"><div class="row"><div class="t"><div class="n">${esc(d.model.character.spec || "Current spec")} ${t.loadout ? "· " + esc(t.loadout) : ""}</div><div class="d">${t.importString ? "Import string ready. Every spec's saved loadouts appear once the Companion addon is on." : "No import string yet."}</div></div>
+    : `<div class="card"><div class="row"><div class="t"><div class="n">${esc(d.model.character.spec || "Current spec")} ${t.loadout ? "· " + esc(t.loadout) : ""}</div><div class="d">${t.importString ? "Import string ready. Every spec's saved loadouts appear once the altstar addon is on." : "No import string yet."}</div></div>
       ${t.importString ? `<button class="btn" data-copy="${esc(t.importString)}">Copy</button>` : ""}</div>
       ${t.calcUrl ? `<div class="actions"><a class="btn" href="${esc(t.calcUrl)}" target="_blank" rel="noopener">Open in Wowhead</a></div>` : ""}</div>`}`;
-  return `${loadoutsHTML}
+  return `${codeHTML}${loadoutsHTML}
   ${groups.map(([kind, title]) => {
     const nodes = t.nodes.filter(n => n.kind === kind);
     if (!nodes.length) return "";

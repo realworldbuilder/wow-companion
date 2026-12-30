@@ -5,7 +5,7 @@ weapon pages, copyable build codes, a weekly "what changed", pro loadouts next t
 tracker and an AI assistant called Kit. They are a strong guide to what keeps players coming back.
 
 The difference is where the data starts. CODMunity knows only what players paste or screenshot into it. The
-Companion already reads the character's own save: gear, stats, talents with the import string, bars, the
+altstar already reads the character's own save: gear, stats, talents with the import string, bars, the
 Forever Guide path, the journal. So we build the personal layer first, which CODMunity cannot do, then pool
 what players choose to share (OpenXP), and build meta pages last, on top of real counts.
 
@@ -74,7 +74,7 @@ An Ask sheet on every tab: "what should I replace next", "is this quest worth it
 The OpenXP loop, applied to builds. See `OPENXP-PLAN.md` in the guide's content project.
 
 - **In:** a player chooses to share their kit (talents, gear by slot, level, class), through `/fg share` or the
-  Companion's own upload. Counts only: no character names, no realm, no chat. The bot already reads `/fg share`
+  altstar's own upload. Counts only: no character names, no realm, no chat. The bot already reads `/fg share`
   cards in the public guide-reports channel.
 - **Pooled:** by class and level band (10 to 19, 20 to 29 …): talents most picked, items most worn per slot. The
   pooled data is published openly, like the rest of OpenXP.
@@ -93,9 +93,9 @@ always on screen. No guessed rankings.
 Today the server reads one player's saves over ssh from the machine that runs the game. For phases 4 and 5 other
 players need a way in. Two ways, to choose between:
 
-1. **Each player runs their own Companion** (the repo is MIT already) and only the counts in phase 4 leave their
+1. **Each player runs their own altstar** (the repo is MIT already) and only the counts in phase 4 leave their
    machine.
-2. **A hosted Companion** that players connect their save to, the way the one-line installer connects the add-on
+2. **A hosted altstar** that players connect their save to, the way the one-line installer connects the add-on
    to an AI. More reach, and it means accounts, storage and hosting cost.
 
 ## Decisions waiting

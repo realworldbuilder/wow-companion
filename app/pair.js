@@ -11,7 +11,7 @@ const hubCall = async (method, path, body) => {
 function showPair() {
   document.documentElement.classList.add("pairing");
   $("#view").innerHTML = `<form class="pair" id="pair"><h1>Connect your character</h1>
-    <p>On the computer you play on, run <b>wow-companion connect</b>, then type the code it shows.</p>
+    <p>On the computer you play on, run <b>altstar connect</b>, then type the code it shows.</p>
     <label for="code">Code</label><input id="code" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="9" placeholder="ABCD-2345" aria-describedby="pairerr">
     <p class="pair-err" id="pairerr" role="alert"></p>
     <button class="btn gold wide" type="submit">Connect</button><button class="btn wide" type="button" id="trydemo">Look around first</button></form>`;

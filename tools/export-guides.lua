@@ -1,13 +1,13 @@
--- Dumps every addon guide (addon/Companion/Guides/*.lua) to lib/guides.json, keyed by spec id, so the server can
+-- Dumps every addon guide (addon/Altstar/Guides/*.lua) to lib/guides.json, keyed by spec id, so the server can
 -- show a guide for a spec whose snapshot was taken before that guide file existed in the game.
 -- Run from the repo root: lua tools/export-guides.lua
 local guides = {}
 local ns = { RegisterGuide = function(specID, guide) guide.spec = specID; guides[specID] = guide end }
 
-local p = io.popen('ls addon/Companion/Guides/*.lua')
+local p = io.popen('ls addon/Altstar/Guides/*.lua')
 for file in p:lines() do
   local chunk = assert(loadfile(file))
-  chunk("Companion", ns)
+  chunk("Altstar", ns)
 end
 p:close()
 

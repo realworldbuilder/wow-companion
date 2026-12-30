@@ -1,4 +1,4 @@
-# WoW Companion design: "night elf at dusk"
+# altstar design: "night elf at dusk"
 
 A modern phone app that is plainly Warcraft. The model is a polished mobile game hub (deep violet, rounded cards,
 pill buttons, a hero character breaking out of the frame), with Warcraft supplied by three things only: warm gold,
