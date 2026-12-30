@@ -9,7 +9,8 @@ Your World of Warcraft character on your phone and in your AI. Public repo (MIT)
 - `app/`: the web app (vanilla JS, hash-routed tabs: Path (Forever) or Week (retail, `app/week.js`; the tab id stays `path`), Character, Build, Armory (the tab id stays `keys`: the game's character screen with the model in 3D from `lib/model3d.mjs`, and the spellbook), Guide, Journal).
 - `ios/`: the native iPhone app (SwiftUI shell: native tab bar, native Character page, each other tab a WKWebView on
   `/?app=1&c=<key>#<tab>`; Home and Lock Screen widgets). `ios/README.md` covers building.
-- `cloud/`: the hosted app (`cloud/README.md`): `hub.mjs` stores what `lib/cloud.mjs` publishes; pairing page `app/pair.js`. Not deployed yet.
+- `cloud/`: the hosted app (`cloud/README.md`): `hub.mjs` stores what `lib/cloud.mjs` publishes; pairing page `app/pair.js`. Live at
+  https://wow-companion.nethead-web.workers.dev; deploying is by hand (`cloud/README.md`).
 - `site/`: the GitHub Pages site and demo. `docs/internals.md`: how each tab and the sync work.
 - `ROADMAP.md`: where the app is heading (What changed, codes and tracker, Ask, what others run, spec pages).
 

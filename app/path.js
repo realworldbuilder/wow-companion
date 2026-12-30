@@ -150,7 +150,7 @@ function pathHeader() {
   const s = p?.sync;
   el.className = "sync " + (pathState.offline ? "bad" : s?.macReachable === false ? "" : "ok");
   $("#synctext").textContent = pathState.offline ? "saved copy" : c ? ago(c.savedAt * 1000) : "no save yet";
-  el.onclick = () => toast(pathState.offline ? "The mini is out of reach; this is the copy your phone kept." : s?.macReachable === false ? "MacBook asleep. This is the last save the mini copied." : "The game saves at logout and /reload.");
+  el.onclick = () => toast(pathState.offline ? "Your computer is out of reach; this is the copy your phone kept." : s?.macReachable === false ? "The computer you play on is asleep. This is the last save it sent." : "The game saves at logout and /reload.");
 }
 
 function taskMeta(t) {
@@ -192,7 +192,7 @@ function stepHTML(s, i) {
 
 function pathHTML() {
   const p = pathState.payload, c = foreverCharacter();
-  if (!c) return `<div class="empty-state"><div class="display">No path yet</div><p>Log in to Forever with the Forever Guide add-on on, then log out or /reload. The mini copies the save within 15 seconds.</p>${p?.sync?.lastError ? `<p class="small dim">${esc(p.sync.lastError)}</p>` : ""}</div>`;
+  if (!c) return `<div class="empty-state"><div class="display">No path yet</div><p>Log in to Forever with the Forever Guide add-on on, then log out or /reload. The save shows up here within 15 seconds.</p>${p?.sync?.lastError ? `<p class="small dim">${esc(p.sync.lastError)}</p>` : ""}</div>`;
   const plan = c.plan, s = p.sync || {}, job = p.job || {};
   const toLevel = (c.xpMax || 0) - (c.xp || 0);
   const pct = c.xpMax ? Math.round(c.xp / c.xpMax * 100) : 0;
