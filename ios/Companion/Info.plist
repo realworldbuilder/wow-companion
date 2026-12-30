@@ -35,6 +35,8 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Companion reads your character from the WoW Companion app on your computer.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Companion saves a story picture to your photos when you choose Save Image.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Cinzel.ttf</string>
