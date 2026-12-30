@@ -98,3 +98,29 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).altstar.widget
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
+  CompanionUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+        excludes: ["*.mjs"]
+    dependencies:
+      - target: Companion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_PREFIX).altstar.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  Companion:
+    build:
+      targets:
+        Companion: all
+        CompanionUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [CompanionUITests]
+    archive:
+      config: Release

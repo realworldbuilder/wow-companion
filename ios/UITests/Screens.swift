@@ -1,0 +1,88 @@
+import XCTest
+
+/// Uses the app as a player does, on a simulator: every tab scrolled, typed in and come back to. The bar at the top has to
+/// stay exactly where it was. A picture of each step lands in SCREENS_OUT. ios/screens.sh runs it.
+final class Screens: XCTestCase {
+    private let app = XCUIApplication()
+    private let out = ProcessInfo.processInfo.environment["SCREENS_OUT"] ?? "/tmp/altstar-screens"
+    private var home: CGFloat?                       // where the name in the bar stood first
+
+    override func setUp() {
+        continueAfterFailure = true
+        app.launchArguments = ["-companionHost", "127.0.0.1:4557", "-character", ""]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
+    }
+    private func note(_ line: String) {                        // bars.txt: where the bar stood at each step
+        let u = URL(fileURLWithPath: "\(out)/bars.txt")
+        try? (((try? String(contentsOf: u, encoding: .utf8)) ?? "") + line + "\n").write(to: u, atomically: true, encoding: .utf8)
+    }
+    /// The character's name in the bar: the topmost button that says it.
+    private func bar(_ who: String) -> CGFloat? {
+        let named = NSPredicate(format: "label CONTAINS[c] %@", who)
+        let all = app.buttons.matching(named).allElementsBoundByIndex.filter { $0.exists && $0.isHittable }.map(\.frame)
+        return all.map(\.midY).min()
+    }
+    private func check(_ who: String, _ step: String) {
+        shot(step)
+        guard let y = bar(who) else { return XCTFail("\(step): no bar") }
+        note("\(step) \(y)")
+        if let home { XCTAssertEqual(y, home, accuracy: 1.5, "\(step): the bar moved") } else { home = y }
+    }
+    private func open(_ tab: String) {
+        let b = app.tabBars.buttons[tab]
+        if b.waitForExistence(timeout: 3) { b.tap() }
+        else if app.tabBars.buttons["More"].exists {
+            app.tabBars.buttons["More"].tap(); sleep(1)
+            if app.staticTexts[tab].exists { app.staticTexts[tab].firstMatch.tap() }
+        } else { XCTFail("no tab \(tab)") }
+        sleep(3)
+    }
+    private func drag(_ from: Double, _ to: Double) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        sleep(1)
+    }
+    private func walk(_ who: String, _ tabs: [String], _ prefix: String) {
+        for t in tabs {
+            open(t)
+            check(who, "\(prefix)-\(t)-1-open")
+            drag(0.8, 0.2); drag(0.8, 0.2)
+            check(who, "\(prefix)-\(t)-2-scrolled")
+            drag(0.09, 0.6)                          // a pull on the bar itself
+            check(who, "\(prefix)-\(t)-3-pulled")
+            drag(0.3, 0.9); drag(0.3, 0.9); drag(0.3, 0.9)
+            check(who, "\(prefix)-\(t)-4-back")
+        }
+    }
+
+    func testForever() {
+        sleep(6)
+        walk("Wayfarer", ["Path", "Character", "Build", "Armory", "Journal"], "forever")
+        // typing in the Journal, then every tab again
+        let compose = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Add a note'")).firstMatch
+        if compose.waitForExistence(timeout: 3) {
+            compose.tap(); sleep(1)
+            let field = app.webViews.textViews.firstMatch
+            if field.waitForExistence(timeout: 3) {
+                field.tap(); sleep(1); field.typeText("A quiet night"); shot("forever-typing")
+                app.toolbars.buttons.allElementsBoundByIndex.last?.tap(); sleep(2)
+            } else { XCTFail("no note field") }
+        } else { XCTFail("no note") }
+        check("Wayfarer", "forever-typed")
+        for t in ["Path", "Armory", "Path"] { open(t); check("Wayfarer", "forever-again-\(t)") }
+        XCUIDevice.shared.press(.home); sleep(2); app.activate(); sleep(3)
+        check("Wayfarer", "forever-after-home")
+    }
+
+    func testRetail() {
+        app.terminate(); app.launchArguments = ["-companionHost", "127.0.0.1:4557", "-character", "Alaranarises-Azgalor"]; app.launch()
+        sleep(6)
+        walk("Alaranarises", ["Week", "Character", "Guide", "Journal"], "retail")
+        app.tabBars.buttons["Character"].tap(); sleep(1)
+        app.buttons["Settings"].firstMatch.tap(); sleep(2); shot("settings")
+    }
+}

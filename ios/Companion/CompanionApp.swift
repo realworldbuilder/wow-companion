@@ -42,11 +42,7 @@ struct Root: View {
     @State private var pairing = Server.needsPairing
     @State private var source = 0                  // goes up when the characters come from somewhere else: the web tabs start afresh
 
-    #if DEBUG
-    @State private var tab = UserDefaults.standard.string(forKey: "tab") ?? "path"   // -tab build: ios/screens.sh
-    #else
     @State private var tab = "path"
-    #endif
     private var retail: Bool { (detail?.game ?? "forever") != "forever" }   // the first tab: Path on Forever, Week on retail
 
     var body: some View {

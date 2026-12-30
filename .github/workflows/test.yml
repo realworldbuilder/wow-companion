@@ -36,14 +36,16 @@ jobs:
           fetch-depth: 0
       - run: brew install xcodegen
       - name: Before (temporary)
+        continue-on-error: true
         run: |
-          git worktree add /tmp/old origin/main && cp ios/screens.sh /tmp/old/ios/ && cd /tmp/old/ios && ./generate.sh && ./screens.sh /tmp/before path
-          rm -rf /tmp/altstar-dd
-      - run: cd ios && ./generate.sh && ./screens.sh /tmp/after
+          git worktree add /tmp/old origin/main
+          cp -R ios/screens.sh ios/project.yml ios/UITests /tmp/old/ios/ && cd /tmp/old/ios && ./generate.sh && ./screens.sh /tmp/before
+      - run: rm -rf /tmp/altstar-dd; cd ios && ./generate.sh && ./screens.sh /tmp/after
       - if: always()
         run: |
+          for b in before after; do sed "s/^/BAR $b /" /tmp/$b/bars.txt || true; done
           for f in /tmp/before/*.png /tmp/after/*.png; do
-            sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out /tmp/x.jpg >/dev/null
+            sips -Z 760 -s format jpeg -s formatOptions 45 "$f" --out /tmp/x.jpg >/dev/null
             echo "PIC $(basename "$(dirname "$f")")-$(basename "$f" .png)"; base64 -i /tmp/x.jpg | fold -w 4000 | sed 's/^/B64 /'
           done
       - if: always()
