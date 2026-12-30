@@ -64,7 +64,7 @@ function installAddon() {
     fs.rmSync(path.join(addons, name), { recursive: true, force: true });
     fs.cpSync(path.join(here, "addon", name), path.join(addons, name), { recursive: true });
   }
-  console.log(`Installed the addon to ${to}\nRestart WoW (or log out to the character screen and back in), then type /companion.`);
+  console.log(`Installed the addon to ${to}\nRestart WoW (or log out to the character screen and back in), then type /altstar.`);
 }
 
 // --- the hosted app (cloud/): a code for the phone ----------------------------------------------------------------
