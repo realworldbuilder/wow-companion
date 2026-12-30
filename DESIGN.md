@@ -93,4 +93,5 @@ character with no portrait file is drawn by Mogshot from `data/looks.json` (`rac
 **A shared slide** (`app/share.js`): Share, beside the close button, draws the slide again as a 1080 x 1920 JPEG and opens the
 share sheet. Same art, type and tokens as the slide, with room at the top and bottom for Instagram's own bars. A small gold
 `altstar ✦` sits at the top right. Beyond that it carries only what the slide shows (never more of a screenshot than was on screen) and drops the "2 d ago", which would soon be wrong.
+A slide with a clip (`.has-clip`) plays it silently behind the words and lasts at least as long as the clip; sharing it sends its still.
 Change `.st` in `app.css` and `slideCard` together.

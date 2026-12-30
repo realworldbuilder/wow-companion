@@ -5,7 +5,7 @@
   "type": "module",
   "bin": { "altstar": "companion.mjs", "wow-companion": "companion.mjs" },
   "main": "server.mjs",
-  "files": ["companion.mjs", "server.mjs", "lib/", "app/", "addon/Altstar/", "addon/Companion/", "README.md", "LICENSE"],
+  "files": ["companion.mjs", "server.mjs", "cloud/range.mjs", "lib/", "app/", "addon/Altstar/", "addon/Companion/", "README.md", "LICENSE"],
   "scripts": {
     "start": "node companion.mjs",
     "test": "node --test test/*.test.mjs && lua addon/tests/run.lua"

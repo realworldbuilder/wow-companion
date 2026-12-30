@@ -8,6 +8,7 @@ import path from "node:path";
 import { networkInterfaces } from "node:os";
 import { source } from "./lib/source.mjs";
 import { fileURLToPath } from "node:url";
+import { byteRange } from "./cloud/range.mjs";
 import * as sync from "./lib/sync.mjs";
 import { iconRefs } from "./lib/model.mjs";
 import { icon, prefetch } from "./lib/icons.mjs";
@@ -20,6 +21,7 @@ import * as stories from "./lib/stories.mjs";
 import { momentsFor } from "./lib/moments.mjs";
 import * as changes from "./lib/changes.mjs";
 import * as cloud from "./lib/cloud.mjs";
+import * as clips from "./lib/clips.mjs";
 writerKey();   // made once, copied to the MacBook for Rambleon (contrib/rambleon-claude)
 import { DATA as DATA_ROOT } from "./lib/paths.mjs";
 // The Path tab and the Forever characters need the Forever Guide project and a Mac running Forever: opt-in.
@@ -43,7 +45,7 @@ const lanAddresses = () => Object.values(networkInterfaces()).flat().filter(i =>
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript",
   ".json": "application/json", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".ttf": "font/ttf", ".png": "image/png",
-  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8",
+  ".jpg": "image/jpeg", ".mp4": "video/mp4", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".md": "text/plain; charset=utf-8",
 };
 const SHOT = /^WoWScrnShot_\d{6}_\d{6}\.(jpe?g|png)$/i;
 
@@ -54,6 +56,14 @@ function file(res, p, type, cache = "no-cache") {
   const st = fs.statSync(p);
   res.writeHead(200, { "content-type": type || TYPES[path.extname(p).toLowerCase()] || "application/octet-stream", "content-length": st.size, "cache-control": cache });
   fs.createReadStream(p).pipe(res);
+}
+// an iPhone plays a video only from a server that can send part of a file
+function ranged(req, res, p) {
+  const size = fs.statSync(p).size, r = byteRange(req.headers.range, size);
+  if (!r) return file(res, p, null, "public, max-age=86400");
+  if (r === "bad") return res.writeHead(416, { "content-range": `bytes */${size}` }).end();
+  res.writeHead(206, { "content-type": TYPES[path.extname(p)], "content-length": r.end - r.start + 1, "content-range": `bytes ${r.start}-${r.end}/${size}`, "accept-ranges": "bytes", "cache-control": "public, max-age=86400" });
+  fs.createReadStream(p, r).pipe(res);
 }
 async function body(req) {
   let data = "";
@@ -148,6 +158,11 @@ async function handle(req, res) {
     if (!SHOT.test(m[1]) || !fs.existsSync(f)) return res.writeHead(404).end();
     return file(res, f, null, "public, max-age=86400");
   }
+  if ((m = /^\/clips\/([^/]+)$/.exec(p))) {
+    const f = clips.clipFile(m[1]);
+    if (!f) return res.writeHead(404, { "cache-control": "no-store" }).end();
+    return ranged(req, res, f);
+  }
   if ((m = /^\/backdrop\/(retail|forever)\.jpg$/.exec(p))) {
     const f = path.join(DATA, "backdrops", `${m[1]}.jpg`);
     if (!fs.existsSync(f)) return res.writeHead(404).end();
@@ -197,6 +212,7 @@ sync.onChange(() => {
 });
 sync.start();
 stories.start();
+clips.start(() => [...sync.characters.values()].map(c => c.model), () => { sync.rebuild(); foreverChar?.rebuildNow(); });
 if (FOREVER_ON) {
   forever.start();
   // the Forever characters join the same list, keyed like the Path tab's ("91-Rambleon-Birdsong")

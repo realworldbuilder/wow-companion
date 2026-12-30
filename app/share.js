@@ -6,9 +6,9 @@ const CARD = { w: 1080, h: 1920, k: 1080 / 390, pad: 60, head: 130, foot: 210 };
 
 // the part of a screenshot the slide shows (.st-shot img: cover, then 1.42 larger about 50% 52%), and inside that the largest
 // piece with the card's shape. Never outside what was on screen, whatever the window's shape.
-function shotCrop(iw, ih, boxW, boxH, outW, outH) {
-  const s = Math.max(boxW / iw, boxH / ih) * 1.42, w = boxW / s, h = boxH / s;
-  const x = iw / 2 + (0 - .5) * w, y = ih / 2 + (.52 - .5) * boxH / (s / 1.42) - .52 * h;
+function shotCrop(iw, ih, boxW, boxH, outW, outH, zoom = 1.42) {
+  const s = Math.max(boxW / iw, boxH / ih) * zoom, w = boxW / s, h = boxH / s;
+  const x = iw / 2 + (0 - .5) * w, y = ih / 2 + (.52 - .5) * boxH / (s / zoom) - .52 * h;
   const cw = Math.min(w, h * outW / outH), ch = cw * outH / outW;
   return { x: x + (w - cw) / 2, y: y + (h - ch) / 2, w: cw, h: ch };
 }
@@ -47,8 +47,8 @@ function blurred(img) {
   return from;
 }
 
-/** The slide as a JPEG. s: { c, m, kick, shot, bg, box } as drawSlide worked them out; box is the screenshot's size on screen. */
-async function slideCard({ c, m, kick, shot, bg, box }) {
+/** The slide as a JPEG. s: { c, m, kick, shot, bg, box } as drawSlide worked them out; box is the screenshot's size on screen; whole: a clip's still, shown without the enlargement. */
+async function slideCard({ c, m, kick, shot, bg, box, whole }) {
   const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim(), { w: W, h: H, k, pad, head, foot } = CARD;
   const display = v("--display"), body = v("--body"), prose = v("--prose"), ink = a => `rgba(11, 8, 20, ${a})`;
   const [art, photo, back] = await Promise.all([picture(c.cutout), picture(shot), picture(bg), document.fonts.load(`700 40px ${display}`).catch(() => {})]);
@@ -75,7 +75,7 @@ async function slideCard({ c, m, kick, shot, bg, box }) {
 
   // the screenshot, the character, or their initial
   if (photo) {
-    const h = Math.round(H * .88), p = shotCrop(photo.naturalWidth, photo.naturalHeight, box?.w || W, box?.h || h, W, h);
+    const h = Math.round(H * .88), p = shotCrop(photo.naturalWidth, photo.naturalHeight, box?.w || W, box?.h || h, W, h, whole ? 1 : 1.42);
     g.drawImage(photo, p.x, p.y, p.w, p.h, 0, 0, W, h);
     fade(0, head + 340, [[0, .8], [.45, .62], [1, 0]]); g.fillRect(0, 0, W, head + 340);
   } else if (art) {

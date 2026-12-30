@@ -116,6 +116,8 @@ Node built-ins only, no dependencies. The server answers this computer, private 
 |---|---|
 | `ALTSTAR_WOW` | the `_retail_` folder, when it is not found by itself |
 | `ALTSTAR_MAC`, `ALTSTAR_RETAIL` | read the game from another Mac over ssh (key login) instead; see `contrib/` for a launchd service |
+| `ALTSTAR_RECORDINGS` | the folder your recorder (OBS) saves to: story slides play the seconds you recorded. See [Clips](#clips-from-your-recordings) |
+| `ALTSTAR_FFMPEG` | the `ffmpeg` program, when it is not on the PATH (`ffprobe` is looked for beside it) |
 | `PORT` (4210), `ALTSTAR_HOST` | `ALTSTAR_HOST=127.0.0.1` keeps it to this computer |
 | `ALTSTAR_DATA` | where the app keeps its copy, icons and notes (`~/.wow-companion`) |
 | `ALTSTAR_MAIN` | the character to open first |
@@ -123,6 +125,21 @@ Node built-ins only, no dependencies. The server answers this computer, private 
 | `ALTSTAR_CLAUDE`, `ALTSTAR_TZ` | the `claude` binary for chapters; the journal's time zone |
 | `ALTSTAR_PATH=1` | the author's WoW Forever "Path" tab (see `docs/internals.md`); needs the author's Forever Guide project beside it (not public yet) |
 | `ALTSTAR_PATCHES`, `ALTSTAR_PATCHES_URL`, `ALTSTAR_CHANGES_DAYS` | the "What changed" card on Path: a folder of patch-watcher reports, where their full pages are served, and how many days back (14) |
+
+## Clips from your recordings
+
+Optional. If you record while you play, a story slide can play the moment itself: a level, a boss kill, a death, a find.
+
+1. Install [ffmpeg](https://ffmpeg.org/download.html) (`brew install ffmpeg`, or `winget install ffmpeg` on Windows).
+2. Start altstar with the folder OBS saves to, for example `ALTSTAR_RECORDINGS=~/Movies npx github:realworldbuilder/altstar`.
+
+The journal knows when a moment happened and the recording knows when it began, so the clip is found by the clock. Keep OBS's
+file names (they hold the start time), and do not pause a recording: everything after the pause would be off. Clips appear
+once the recording has stopped, for the last two days you played. Without a recording the slide shows its picture, as before.
+
+Your recordings are only read. A clip is a silent copy of about 6 to 10 seconds of the middle of the screen, kept in
+`ALTSTAR_DATA/clips` (the newest 80). It stays on your own network unless you run `altstar connect --clips`, because names over
+people's heads can show. The clip is as sharp as the recording: 1080p or more looks best. With `ALTSTAR_MAC`, the folder is on that Mac, and ffmpeg is needed on both.
 
 ## Develop
 

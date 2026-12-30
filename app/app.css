@@ -515,6 +515,8 @@ a.chgcard:active { background: var(--surface-2); }
 .st-shot { position: absolute; left: 0; right: 0; top: -90px; height: 88svh; overflow: hidden; }
 /* a screenshot has the game's bars round its edge: show its middle, large */
 .st-shot img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.42); transform-origin: 50% 52%; }
+.st-shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; } .st-shot video.on { opacity: 1; }
+.has-clip .st-shot img { transform: none; } .st-shot img.wait { opacity: 0; }   /* a clip is already the middle of the frame (lib/clips.mjs) */
 .st-initial { position: absolute; inset: 0; display: grid; place-items: center; font: 700 min(200px, 34vh)/1 var(--display); color: rgba(245, 196, 81, .28); }
 .st-t { position: relative; flex: none; margin-top: -70px; padding: 84px 20px calc(env(safe-area-inset-bottom) + 28px); background: linear-gradient(180deg, transparent, rgba(11, 8, 20, .82) 76px, rgba(11, 8, 20, .95) 60%, var(--bg)); }
 .st-t .kicker { font-size: 13px; }

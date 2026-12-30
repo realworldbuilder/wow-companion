@@ -32,7 +32,7 @@ const server = spawn(process.execPath, [path.join(root, "companion.mjs")], {
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rel = s => s
-  .replace(/(["'`(])\/(api|icon|portrait|cutout|shots|fonts|config\.js|path\.js|week\.js|share\.js|stories\.js|pair\.js|app\.js|app\.css|manifest\.webmanifest|apple-touch-icon\.png)/g, "$1$2");
+  .replace(/(["'`(])\/(api|icon|portrait|cutout|shots|clips|fonts|config\.js|path\.js|week\.js|share\.js|stories\.js|pair\.js|app\.js|app\.css|manifest\.webmanifest|apple-touch-icon\.png)/g, "$1$2");
 
 async function save(urlPath, file, transform) {
   const res = await fetch(BASE + urlPath);

@@ -12,7 +12,7 @@ the hub stores them, hands out pairing codes and deletes on request.
 
 A random account id, hashes of the tokens and codes, and the files: character, gear, talents, keybinds, the player's own
 journal, portraits, icons. Never sent: what other players said, the names of people grouped with. Off unless the player
-asks: screenshots (`--shots`) and chapters (`--chapters`), which can show or quote other players. Known gap: a death to
+asks: screenshots (`--shots`), clips (`--clips`) and chapters (`--chapters`), which can show or quote other players. Known gap: a death to
 another player keeps the killer's name, because the add-on does not say whether a killer was a player.
 
 A code has 8 characters, works once and lasts 10 minutes. The computer's token writes; a phone's token only reads,
@@ -30,6 +30,10 @@ limit but needs a card on the account: swap the `blobs` line in `worker.mjs` bef
 
 The app was called WoW Companion first, so two workers share the one database and file store: `altstar`, and `wow-companion`
 at the old address, for phones and computers that connected there. The database and store keep their old names.
+
+Clips (`--clips`) are about half a megabyte to 2.5 MB each, up to ten a character. The free KV plan holds 1 GB in all, so some
+50 to 200 players with a full set, and each clip costs two of the day's 1,000 writes. R2 is the place for them: 10 GB free, then
+$0.015 a GB a month, with no charge for sending them out. Deploy the hub before anyone uses `--clips`: an older one refuses the files.
 
 Every release, both: `node cloud/build.mjs && cd cloud && npx wrangler@4 deploy && npx wrangler@4 deploy --name wow-companion`. Then a player runs
 `ALTSTAR_HUB=<address> npx github:realworldbuilder/altstar connect`; once the address is settled it becomes the default.
