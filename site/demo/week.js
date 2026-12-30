@@ -17,12 +17,14 @@ function freshNote(d) {
   if (window.COMPANION?.demo || window.COMPANION_DEMO) return "";                                  // nobody can save the demo again
   const taken = (d.model.progress?.at || d.model.meta.takenAt || 0) * 1000;
   const days = Math.floor((Date.now() - taken) / DAY_MS);
-  const off = /^no Companion\.lua/.test(state.sync?.lastError || "");
+  const off = /^no Altstar\.lua/.test(state.sync?.lastError || "");
   if (!off && d.model.progress && days < 7) return "";
   const when = new Date(taken).toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  return `<div class="card notice"><h3>${off ? "Companion is not saving" : d.model.progress ? "This is an old save" : "Waiting for the new add-on"}</h3>
-    <p>What you see is from ${esc(when)}.${off ? " The game has no Companion file, which usually means the add-on is switched off." : ""}</p>
-    <ol>${off ? "<li>On the character screen, open <b>AddOns</b> and tick <b>Companion</b>.</li>" : ""}<li>Log in to ${esc(d.name)}.</li><li>Type <b>/companion save</b>, or log out.</li></ol>
+  // an old save needs one line; only a missing one needs steps
+  if (!off && d.model.progress) return `<p class="oldsave"><b>Saved ${esc(when)}.</b> Log in and type <b>/altstar save</b> to bring it up to date.</p>`;
+  return `<div class="card notice"><h3>${off ? "altstar is not saving" : "Waiting for the new add-on"}</h3>
+    <p>What you see is from ${esc(when)}.${off ? " The game has no altstar file, which usually means the add-on is switched off." : ""}</p>
+    <ol>${off ? "<li>On the character screen, open <b>AddOns</b> and tick <b>altstar</b>.</li>" : ""}<li>Log in to ${esc(d.name)}.</li><li>Type <b>/altstar save</b>, or log out.</li></ol>
     ${d.model.progress ? "" : `<p class="muted small">After that this page also shows your level, Great Vault, keystones, raid bosses, renown, currencies, professions and quests.</p>`}</div>`;
 }
 
@@ -92,7 +94,7 @@ function currencyHTML(p, over) {
   const top = order.slice(0, 6), rest = order.slice(6);
   return `<h2>Currencies<span class="aside">${p.money != null ? money(p.money) : ""}</span></h2><div class="card">${top.map(row).join("")}
     ${rest.length ? `<details class="fold"><summary>${rest.length} more</summary>${rest.map(row).join("")}</details>` : ""}
-    ${p.currenciesHidden ? `<p class="small dim" style="margin-top:8px">${plural(p.currenciesHidden, "group")} closed in the game's currency window ${p.currenciesHidden === 1 ? "is" : "are"} not listed.</p>` : ""}</div>`;
+    ${p.currenciesHidden ? `<p class="small dim" style="margin-top:8px">Currencies you folded away in the game are left out.</p>` : ""}</div>`;
 }
 
 function questsHTML(p) {
@@ -112,7 +114,7 @@ function week(d) {
   const capped = p?.maxLevel && c.level >= p.maxLevel;
   const facts = [["Level", c.level], ["Item level", c.ilvl], p?.mplus?.score ? ["M+ rating", num(p.mplus.score)] : p?.money != null ? ["Gold", num(Math.floor(p.money / 10000))] : ["Mounts", c.mounts]];
   const place = p?.zone ? [p.subzone, p.zone].filter(Boolean).join(", ") : "";
-  const top = heroHTML({ art: d.cutout, shot: d.backdrop, name: c.name, kicker: `Midnight · ${c.realm}`, title: c.name, line: c.line, sub: [c.guild ? `<${c.guild}>` : "", place].filter(Boolean).join(" · "), facts });
+  const top = heroHTML({ art: d.cutout, shot: d.backdrop, name: c.name, kicker: "Midnight", title: c.name, line: c.line, sub: [c.guild ? `<${c.guild}>` : "", place].filter(Boolean).join(" · "), facts });
   if (!p) return top + freshNote(d) + upgradeHTML(d);
   const over = !!p.resetAt && p.resetAt * 1000 < Date.now();   // the weekly reset has passed since this was saved
   const ends = vaultHTML(p, over) + keysHTML(p, over) + raidsHTML(p);

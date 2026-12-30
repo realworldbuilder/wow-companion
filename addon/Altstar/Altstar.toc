@@ -1,0 +1,21 @@
+## Interface: 120107
+## Title: altstar
+## Notes: Your character on your phone and in your AI: keybinds, talents, gear, spec guide and journal. /altstar
+## Author: William Hussey
+## Version: 0.3.0
+## SavedVariables: AltstarDB
+## OptionalDeps: Companion
+## IconTexture: Interface\Icons\Ability_Druid_CatForm
+## X-License: MIT
+## X-Website: https://realworldbuilder.github.io/wow-companion/
+## Category: Data Export
+
+Core.lua
+Snapshot.lua
+Progress.lua
+Journal.lua
+Roleplay.lua
+Mog.lua
+Guide.lua
+Guides\DruidFeral.lua
+Guides\HunterMarksmanship.lua

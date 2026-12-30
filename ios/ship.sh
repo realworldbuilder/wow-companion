@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds Companion unsigned on this Mac, sends it to a Mac that can sign
+# Builds altstar unsigned on this Mac, sends it to a Mac that can sign
 # (has an Apple Development identity and the paired iPhone), and installs it
 # there by starting install.command in that Mac's desktop session.
 #

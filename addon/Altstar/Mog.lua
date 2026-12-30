@@ -1,7 +1,7 @@
 -- Mog: what the character looks like, so the page can picture them. The capture is Mogshot's
 -- (github.com/realworldbuilder/mogshot): the look shown in every slot (transmog included) and the barber's
 -- appearance choices, plus Mogshot's MOG2 code so the app can hand the character straight to Mogshot for a
--- transparent cutout. /companion photo takes a clean screenshot without the UI for the app's hero picture.
+-- transparent cutout. /altstar photo takes a clean screenshot without the UI for the app's hero picture.
 local _, ns = ...
 
 local C, S = ns.Clean, ns.CleanString

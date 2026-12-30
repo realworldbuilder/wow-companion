@@ -1,8 +1,8 @@
-# WoW Companion
+# altstar
 
 Your World of Warcraft character on your phone and in your AI. Public repo (MIT): realworldbuilder/wow-companion.
 
-- `addon/Companion/`: the retail add-on (Lua) that saves talents, keybinds, gear, guide and journal.
+- `addon/Altstar/`: the retail add-on (Lua) that saves talents, keybinds, gear, guide and journal.
 - `server.mjs` + `lib/`: the Node server (no dependencies) the phone talks to: the API, icons, portraits and cutouts,
   the MCP server (`lib/agent.mjs`), the Forever Path (`lib/forever.mjs`, `tools/forever.py`) and Rambleon chapters
   (`lib/stories.mjs`).

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Companion</string>
+	<string>altstar</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,7 +25,7 @@
 	<key>CompanionHub</key>
 	<string>$(COMPANION_HUB)</string>
 	<key>CompanionKeychainGroup</key>
-	<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion</string>
+	<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).altstar</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -71,5 +71,9 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Cinzel.ttf</string>
+	</array>
 </dict>
 </plist>

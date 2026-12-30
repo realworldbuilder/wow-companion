@@ -1,20 +1,6 @@
 ## Interface: 120107
-## Title: Companion
-## Notes: Your character on your phone and in your AI: keybinds, talents, gear, spec guide and journal. /companion
+## Title: altstar: your Companion saves
+## Notes: Companion is now altstar. This part only hands your old characters and journal to it. After you have logged in once with altstar on, you can switch it off.
 ## Author: William Hussey
 ## Version: 0.3.0
 ## SavedVariables: CompanionDB
-## IconTexture: Interface\Icons\Ability_Druid_CatForm
-## X-License: MIT
-## X-Website: https://realworldbuilder.github.io/wow-companion/
-## Category: Data Export
-
-Core.lua
-Snapshot.lua
-Progress.lua
-Journal.lua
-Roleplay.lua
-Mog.lua
-Guide.lua
-Guides\DruidFeral.lua
-Guides\HunterMarksmanship.lua

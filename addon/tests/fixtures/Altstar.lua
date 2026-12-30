@@ -1,5 +1,5 @@
 
-CompanionDB = {
+AltstarDB = {
 	["characters"] = {
 		["Scarletfire-Moon Guard"] = {
 			["journal"] = {

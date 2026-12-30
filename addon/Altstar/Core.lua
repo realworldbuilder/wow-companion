@@ -1,11 +1,11 @@
--- Companion: shared helpers, the saved data, events and slash commands.
+-- altstar: shared helpers, the saved data, events and slash commands.
 -- Lua 5.1 syntax, retail 12.x API. No combat log, no protected API, no automation: the addon only reads what the
--- game tells it and writes it into SavedVariables, where the Companion app picks it up.
+-- game tells it and writes it into SavedVariables, where the altstar app picks it up.
 local addonName, ns = ...
 
 ns.VERSION = "0.3.0"
 ns.SCHEMA = 1
-ns.SITE = "Companion app"
+ns.SITE = "altstar app"
 ns.failedEvents = {}
 
 -- Values -------------------------------------------------------------------------------------------------------
@@ -67,13 +67,13 @@ function ns.SafeRegister(frame, event)
 end
 
 function ns.Print(msg)
-  if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffff7c0aCompanion|r " .. msg) end
+  if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffff7c0aaltstar|r " .. msg) end
 end
 
 -- The saved data -----------------------------------------------------------------------------------------------
--- CompanionDB is account-wide, so one file holds every character:
--- WTF/Account/<ACCOUNT>/SavedVariables/Companion.lua
---   CompanionDB = { schema, settings = {...}, characters = { ["Name-Realm"] = { snapshot, journal, mog } } }
+-- AltstarDB is account-wide, so one file holds every character:
+-- WTF/Account/<ACCOUNT>/SavedVariables/Altstar.lua
+--   AltstarDB = { schema, settings = {...}, characters = { ["Name-Realm"] = { snapshot, journal, mog } } }
 
 local DEFAULTS = { shots = true, zoneShots = false, journal = true, rp = true, rpParty = false, rpEveryone = false }
 
@@ -84,30 +84,41 @@ function ns.Key()
   return name .. "-" .. (realm or "")
 end
 
+local function copy(v)
+  if type(v) ~= "table" then return v end
+  local out = {}
+  for k, x in pairs(v) do out[k] = copy(x) end
+  return out
+end
+
 function ns.InitDB()
-  if type(CompanionDB) ~= "table" then CompanionDB = {} end
-  CompanionDB.schema = ns.SCHEMA
-  CompanionDB.version = ns.VERSION
-  if type(CompanionDB.settings) ~= "table" then CompanionDB.settings = {} end
-  for k, v in pairs(DEFAULTS) do
-    if CompanionDB.settings[k] == nil then CompanionDB.settings[k] = v end
+  if type(AltstarDB) ~= "table" then
+    -- The add-on was called Companion until 0.3. The game names the save after the folder, so addon/Companion stays
+    -- as a stub that only loads the old save. It is copied once and never changed.
+    AltstarDB = type(CompanionDB) == "table" and copy(CompanionDB) or {}
   end
-  if type(CompanionDB.characters) ~= "table" then CompanionDB.characters = {} end
+  AltstarDB.schema = ns.SCHEMA
+  AltstarDB.version = ns.VERSION
+  if type(AltstarDB.settings) ~= "table" then AltstarDB.settings = {} end
+  for k, v in pairs(DEFAULTS) do
+    if AltstarDB.settings[k] == nil then AltstarDB.settings[k] = v end
+  end
+  if type(AltstarDB.characters) ~= "table" then AltstarDB.characters = {} end
 end
 
 function ns.Setting(name)
-  return CompanionDB and CompanionDB.settings and CompanionDB.settings[name]
+  return AltstarDB and AltstarDB.settings and AltstarDB.settings[name]
 end
 
 -- This character's record, created on first use.
 function ns.Me()
-  if not CompanionDB then ns.InitDB() end
+  if not AltstarDB then ns.InitDB() end
   local key = ns.Key()
   if not key then return nil end
-  local me = CompanionDB.characters[key]
+  local me = AltstarDB.characters[key]
   if type(me) ~= "table" then
     me = { journal = {} }
-    CompanionDB.characters[key] = me
+    AltstarDB.characters[key] = me
   end
   if type(me.journal) ~= "table" then me.journal = {} end
   return me
@@ -174,7 +185,7 @@ ns.On("PLAYER_LOGIN", function()
   ns.InitDB()
   ns.Me()
   if ns.OnLogin then ns.OnLogin() end
-  ns.Print(("v%s. /companion help lists the commands."):format(ns.VERSION))
+  ns.Print(("v%s. /altstar help lists the commands."):format(ns.VERSION))
 end)
 
 -- Slash commands -----------------------------------------------------------------------------------------------
@@ -191,12 +202,12 @@ ns.Command("help", "this list", function()
   table.sort(names)
   ns.Print("commands:")
   for _, name in ipairs(names) do
-    ns.Print(("  /companion %s: %s"):format(name, ns.COMMANDS[name].help))
+    ns.Print(("  /altstar %s: %s"):format(name, ns.COMMANDS[name].help))
   end
 end)
 
 ns.Command("shots", "on|off: pictures at level ups and marks", function(arg)
-  if arg == "on" or arg == "off" then CompanionDB.settings.shots = (arg == "on") end
+  if arg == "on" or arg == "off" then AltstarDB.settings.shots = (arg == "on") end
   ns.Print("pictures are " .. (ns.Setting("shots") and "on" or "off") .. ".")
 end)
 
@@ -207,11 +218,11 @@ ns.Command("save", "write everything to disk now (reloads the UI)", function()
   end)
 end)
 
--- There is no window: a bare /companion says who you are in one line.
+-- There is no window: a bare /altstar says who you are in one line.
 function ns.Summary()
   local me = ns.Me()
   local snap = me and me.snapshot
-  if not (snap and snap.character) then return "no snapshot yet. /companion snap takes one." end
+  if not (snap and snap.character) then return "no snapshot yet. /altstar snap takes one." end
   local c = snap.character
   local parts = { c.name or "?", "level " .. tostring(c.level or "?") }
   local who = {}
@@ -227,20 +238,21 @@ function ns.Summary()
   return table.concat(parts, ", ") .. "."
 end
 
-SLASH_COMPANION1 = "/companion"
-SLASH_COMPANION2 = "/comp"
-SlashCmdList["COMPANION"] = function(msg)
+SLASH_ALTSTAR1 = "/altstar"
+SLASH_ALTSTAR2 = "/companion" -- its old name
+SLASH_ALTSTAR3 = "/comp"
+SlashCmdList["ALTSTAR"] = function(msg)
   msg = msg or ""
   local name, rest = msg:match("^%s*(%S*)%s*(.-)%s*$")
   name = (name or ""):lower()
   if name == "" then
     ns.Print(ns.Summary())
-    ns.Print("/companion help lists the commands.")
+    ns.Print("/altstar help lists the commands.")
     return
   end
   local cmd = ns.COMMANDS[name]
   if not cmd then
-    ns.Print(("no command \"%s\". /companion help lists them."):format(name))
+    ns.Print(("no command \"%s\". /altstar help lists them."):format(name))
     return
   end
   local ok, err = pcall(cmd.fn, rest)

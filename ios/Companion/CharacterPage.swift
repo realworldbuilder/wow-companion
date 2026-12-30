@@ -18,7 +18,7 @@ struct CharacterPage: View {
             if let p = f?.professions, !p.isEmpty { professions(p) }
             if let j = d.model.journal?.first { journal(j) }
             if let t = Fmt.ago(d.takenAt) {
-                Text("Snapshot \(t)").font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                Text("saved \(t)").font(.caption).foregroundStyle(Color.muted).frame(maxWidth: .infinity)
             }
         }
         .padding(.horizontal, 16).padding(.bottom, 32)
@@ -51,7 +51,7 @@ struct CharacterPage: View {
                 }
                 LinearGradient(stops: [.init(color: .clear, location: 0.48), .init(color: .night.opacity(0.82), location: 0.78), .init(color: .night, location: 0.98)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(d.game == "forever" ? "WoW Forever" : "Midnight · \(d.realm ?? "")").font(.caption.weight(.bold)).foregroundStyle(Color.gold)
+                    Text(d.game == "forever" ? "WoW Forever" : "Midnight").font(.caption.weight(.bold)).foregroundStyle(Color.gold)
                     Text(d.name).font(.cinzel(38, .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 10).lineLimit(1).minimumScaleFactor(0.6)
                     Text(d.line ?? "").font(.subheadline).foregroundStyle(.white)
                 }
@@ -116,18 +116,19 @@ struct CharacterPage: View {
     }
 
     func gearCard(_ gear: [Gear]) -> some View {
-        Card(title: "Gear") {
-            VStack(spacing: 8) {
-                ForEach(gear) { g in
-                    HStack(spacing: 10) {
+        Card(title: "Gear", aside: d.ilvl.map { "item level \(String(format: "%g", $0))" }) {
+            VStack(spacing: 0) {
+                ForEach(Array(gear.enumerated()), id: \.offset) { n, g in
+                    if n > 0 { Color.line.frame(height: 1).padding(.vertical, 9) }
+                    HStack(spacing: 12) {
                         AsyncImage(url: g.itemId.map { Server.url("/icon/item/\($0).png") }) { img in img.resizable() } placeholder: {
-                            RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.06))
+                            Color.surface2
                         }
-                        .frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 9))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.quality(g.quality), lineWidth: 1.5))
+                        .frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 11))
+                        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(Color.quality(g.quality), lineWidth: 1.5))
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(g.name ?? "—").font(.subheadline.weight(.semibold)).foregroundStyle(Color.quality(g.quality)).lineLimit(1)
-                            Text(g.slotName ?? g.slot ?? "").font(.caption).foregroundStyle(.secondary)
+                            Text(g.name ?? "Unknown item").font(.subheadline.weight(.semibold)).foregroundStyle(Color.quality(g.quality)).lineLimit(1)
+                            Text(g.slotName ?? g.slot ?? "").font(.caption).foregroundStyle(Color.muted)
                         }
                         Spacer()
                         if let i = g.ilvl, g.slot != "shirt", g.slot != "tabard" { Text("\(i)").font(.callout.weight(.bold).monospacedDigit()).foregroundStyle(i == lowest(gear) ? Color.ember : .white) }
@@ -158,7 +159,7 @@ struct CharacterPage: View {
                     HStack {
                         Text(x.name).font(.subheadline)
                         Spacer()
-                        Text("\(x.rank ?? 0)/\(x.max ?? 0)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        Text("\(x.rank ?? 0) / \(x.max ?? 0)").font(.footnote.monospacedDigit()).foregroundStyle(Color.muted)
                     }
                     GeometryReader { g in
                         ZStack(alignment: .leading) {
@@ -173,11 +174,11 @@ struct CharacterPage: View {
     }
 
     func journal(_ j: Day) -> some View {
-        Card(title: j.day) {
+        Card(title: "Journal", aside: j.day.components(separatedBy: ", ").dropFirst().first) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(j.entries.prefix(12).enumerated()), id: \.offset) { _, e in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(e.time ?? "").font(.caption2.monospacedDigit()).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
+                        Text(e.time ?? "").font(.caption2.monospacedDigit()).foregroundStyle(Color.muted).frame(width: 56, alignment: .leading)
                         if e.quote == true {
                             Text("\(e.speaker ?? "") ").font(.footnote.weight(.semibold)) + Text(e.title ?? "").font(.footnote).italic()
                         } else {
@@ -206,28 +207,29 @@ struct XPBar: View {
                 Text("\(Int(xp).formatted()) / \(Int(max).formatted()) XP").font(.caption.monospacedDigit())
                 Spacer()
                 Text("\(Int(xp / max * 100))%").font(.caption.monospacedDigit().weight(.semibold))
-            }.foregroundStyle(.secondary)
+            }.foregroundStyle(Color.muted)
         }
     }
 }
 
+/// A section as on the web tabs: the title on the page with at most one fact at its right, then one flat card.
 struct Card<C: View>: View {
     let title: String
+    var aside: String? = nil
     @ViewBuilder let content: C
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 9) {
-                Text(title).font(.cinzel(16)).foregroundStyle(.white)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(title).font(.cinzel(19)).foregroundStyle(Color.ink)
+                Spacer(minLength: 0)
+                if let aside { Text(aside).font(.footnote.weight(.semibold)).foregroundStyle(Color.muted) }
+            }.lineLimit(1)
             content
+                .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 20).fill(Color.surface))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.line, lineWidth: 1))
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 20).fill(Color.surface))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.line, lineWidth: 1))
+        .padding(.top, 6)
     }
 }
 
-extension Font {
-    /// Cinzel (OFL, bundled): names and titles, as on the web app. Falls back to the system serif if it is missing.
-    static func cinzel(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font { .custom("Cinzel", size: size).weight(weight) }
-}

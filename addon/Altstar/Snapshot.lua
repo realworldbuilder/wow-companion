@@ -66,7 +66,7 @@ local function character()
       c.mounts = owned
     end
   end
-  local played = CompanionDB and CompanionDB.characters[ns.Key() or ""]
+  local played = AltstarDB and AltstarDB.characters[ns.Key() or ""]
   if played and played.playedTotal then c.playedTotal = played.playedTotal end
   return c
 end

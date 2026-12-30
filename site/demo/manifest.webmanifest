@@ -1,9 +1,9 @@
 {
-  "name": "WoW Companion",
-  "short_name": "Companion",
+  "name": "altstar",
+  "short_name": "altstar",
   "start_url": "/#path",
   "display": "standalone",
-  "background_color": "#0e0920",
-  "theme_color": "#0e0920",
+  "background_color": "#0b0814",
+  "theme_color": "#0b0814",
   "icons": [{ "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
 }

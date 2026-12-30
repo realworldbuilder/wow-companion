@@ -98,9 +98,11 @@ async function slideCard({ c, m, kick, shot, bg, box }) {
   else { g.fillStyle = v("--gold"); g.font = `700 ${18 * k}px ${display}`; g.textAlign = "center"; g.fillText([...c.name][0], cx, cy + 6.5 * k); g.textAlign = "left"; }
   g.restore();
   g.beginPath(); g.arc(cx, cy, r, 0, 7); g.strokeStyle = "rgba(245, 196, 81, .7)"; g.lineWidth = 1.5 * k; g.stroke();
-  const nx = pad + r * 2 + 10 * k, nw = W - pad - nx, nameFont = `700 ${17 * k}px ${display}`, lineFont = `400 ${13 * k}px ${body}`;
+  const nx = pad + r * 2 + 10 * k, brand = "altstar ✦", brandFont = `700 ${13 * k}px ${display}`, bw = measure(brandFont)(brand), nw = W - pad - nx - bw - 12 * k, nameFont = `700 ${17 * k}px ${display}`, lineFont = `400 ${13 * k}px ${body}`;
   const name = wrapLines(c.name, nw, 1, measure(nameFont)); g.fillStyle = v("--text"); g.fillText(name[0], nx, cy - 2 * k);
   const line = wrapLines(`Level ${c.level ?? "?"} ${c.class || ""}`, nw, 1, measure(lineFont)); g.fillStyle = "rgba(244, 241, 250, .85)"; g.fillText(line[0], nx, cy + 15 * k);
+
+  g.font = brandFont; g.fillStyle = v("--gold"); g.fillText(brand, W - pad - bw, cy + 4.5 * k);   // where it came from
 
   // what
   let y = top;

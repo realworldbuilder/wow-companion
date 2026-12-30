@@ -1,4 +1,4 @@
-# The hosted Companion
+# The hosted altstar
 
 A player's phone, anywhere, without a network setup. Their computer builds every page and publishes the finished files;
 the hub stores them, hands out pairing codes and deletes on request.
@@ -29,6 +29,6 @@ KV on the free plan takes 1,000 writes a day, about five new players (some 200 f
 limit but needs a card on the account: swap the `blobs` line in `worker.mjs` before opening this to many players.
 
 Every release: `node cloud/build.mjs && cd cloud && npx wrangler@4 deploy`. Then a player runs
-`COMPANION_HUB=<address> npx github:realworldbuilder/wow-companion connect`; once the address is settled it becomes the default.
+`ALTSTAR_HUB=<address> npx github:realworldbuilder/wow-companion connect`; once the address is settled it becomes the default.
 
 The privacy page (`site/privacy.html`) describes this; change both together.

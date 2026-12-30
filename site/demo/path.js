@@ -124,7 +124,7 @@ function changesCard() {
 function changesHTML() {
   const ch = pathState.changes, c = foreverCharacter();
   const back = `<a class="back" href="#path">‹ Path</a>`;
-  if (!ch?.forever) return `${back}<div class="empty-state"><div class="display">What changed</div><p>${CHANGES_ON ? "No Forever character to sort the changes for yet." : "The server has no patch reports to read (COMPANION_PATCHES)."}</p></div>`;
+  if (!ch?.forever) return `${back}<div class="empty-state"><div class="display">What changed</div><p>${CHANGES_ON ? "No Forever character to sort the changes for yet." : "The server has no patch reports to read (ALTSTAR_PATCHES)."}</p></div>`;
   return `${back}
   <h1 class="display chgtitle">What changed</h1>
   <p class="muted small">Forever client builds and hotfixes from the last ${ch.days} days, newest first. Sorted for ${esc(c?.name || "you")}, a level ${ch.level} ${esc(ch.class)}: your class's spells (marked when they are on your bars or among your talents), and gear you wear or can wear from level ${Math.max(1, ch.level - 5)} to ${ch.level + 10}.</p>
@@ -258,7 +258,7 @@ function pathHTML() {
 
   <div class="card fresh">
     <h3 style="margin-top:0">Write a fresh path</h3>
-    <p class="small muted">${job.running ? (job.auto ? "You quit the game, so a fresh path is being written from where you stopped. About a minute." : "Writing it now from your newest save. About a minute.") : `${p.auto?.on ? "One is written by itself each time you quit the game. Press this for another: it" : "It"} plans from your newest save (${saved}), the same as New path in game, takes about a minute and is waiting in game at your next login.${s.gameRunning ? " You are still in game, so it would plan from where you were at that save." : ""}`}</p>
+    <p class="small muted">${job.running ? (job.auto ? "You quit the game, so a fresh path is being written from where you stopped. About a minute." : "Writing it now from your newest save. About a minute.") : `${p.auto?.on ? "One is written each time you quit the game. This writes another" : "Written"} from your ${saved} save. It takes about a minute and is waiting at your next login.${s.gameRunning ? " You are still in game, so it would plan from where you were at that save." : ""}`}</p>
     ${job.ok === false && !job.running ? `<p class="small" style="color:#ff8a7a">Last try failed: ${esc(job.message || "no reason given")}</p>` : ""}
     <div class="actions"><button class="btn gold" id="freshpath" ${job.running || pathState.offline ? "disabled" : ""}>${job.running ? "Writing…" : "Write a fresh path"}</button></div>
   </div>
@@ -288,7 +288,7 @@ function renderPath(top) {
       const res = await fetch("api/forever/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: c.key }) });
       const out = await res.json();
       if (!res.ok) toast(out.error || "Could not start");
-    } catch { toast("Mini unreachable"); }
+    } catch { toast("Your computer is out of reach"); }
     await loadForever(); renderPath(false);
   });
   $("#scroll").scrollTop = top ? 0 : y;

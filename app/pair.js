@@ -13,8 +13,10 @@ const native = msg => { try { window.webkit.messageHandlers.connection.postMessa
 function showPair() {
   native("signed-out");
   document.documentElement.classList.add("pairing");
-  $("#view").innerHTML = `<form class="pair" id="pair"><h1>Connect your character</h1>
-    <p>On the computer you play on, run <b>wow-companion connect</b>, then type the code it shows.</p>
+  $("#view").innerHTML = `<form class="pair" id="pair"><div class="brand"><img class="mark" src="/apple-touch-icon.png" alt=""><h1>altstar</h1><p>a little piece of another world.</p></div>
+    <h2>Connect your character</h2>
+    <p>On the computer you play on, run this in Terminal, then type the code it shows.</p>
+    <div class="code">npx github:realworldbuilder/wow-companion connect</div>
     <label for="code">Code</label><input id="code" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="9" placeholder="ABCD-2345" aria-describedby="pairerr">
     <p class="pair-err" id="pairerr" role="alert"></p>
     <button class="btn gold wide" type="submit">Connect</button><button class="btn wide" type="button" id="trydemo">Look around first</button></form>`;

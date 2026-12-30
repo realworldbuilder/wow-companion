@@ -14,6 +14,16 @@ struct CompanionApp: App {
         tab.backgroundColor = UIColor(red: 11 / 255, green: 8 / 255, blue: 20 / 255, alpha: 0.72)
         UITabBar.appearance().standardAppearance = tab
         UITabBar.appearance().scrollEdgeAppearance = tab
+        // sheets: Cinzel titles over the same night
+        let nav = UINavigationBarAppearance()
+        nav.configureWithTransparentBackground()
+        nav.backgroundColor = UIColor(red: 16 / 255, green: 11 / 255, blue: 29 / 255, alpha: 1)
+        func cinzel(_ size: CGFloat) -> UIFont {
+            UIFont(descriptor: UIFontDescriptor(fontAttributes: [.family: "Cinzel", .traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.bold]]), size: size)
+        }
+        nav.titleTextAttributes = [.font: cinzel(18), .foregroundColor: UIColor.white]
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
         UITabBar.appearance().unselectedItemTintColor = UIColor(red: 137 / 255, green: 129 / 255, blue: 159 / 255, alpha: 1)
         if Vault.read("host") == nil, !Server.ownHost.isEmpty { Server.ownHost = Server.ownHost }   // typed before widgets could read it
     }
@@ -66,7 +76,7 @@ struct Root: View {
                     if Pairing.isDemo { demoNote }
                     if let detail { CharacterPage(d: detail, picture: picture) }
                     else if let error { Problem(text: error, retry: { Task { await load() } }) }
-                    else { ProgressView().padding(.top, 160) }
+                    else { ProgressView().tint(Color.gold).padding(.top, 160) }
                 }
                 .refreshable { await load() }
             }
@@ -94,21 +104,22 @@ struct Root: View {
                 }
             } label: {
                 HStack(spacing: 10) {
-                    Face(picture: picture, name: detail?.name ?? "C")
+                    Face(picture: picture, name: detail?.name ?? "✦")
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(line).font(.system(size: 11.5)).foregroundStyle(Color.muted)
+                        if !line.isEmpty { Text(line).font(.system(size: 11.5)).foregroundStyle(Color.muted) }
                         HStack(spacing: 5) {
-                            Text(detail?.name ?? "Companion").font(.custom("Cinzel", size: 19).bold()).foregroundStyle(.white)
-                            Image(systemName: "arrowtriangle.down.fill").font(.system(size: 6)).foregroundStyle(Color.gold)
+                            Text(detail?.name ?? "altstar").font(.custom("Cinzel", size: 19).bold()).foregroundStyle(.white)
+                            if list.count > 1 { Image(systemName: "arrowtriangle.down.fill").font(.system(size: 6)).foregroundStyle(Color.gold) }
                         }
                     }.lineLimit(1)
                 }
             }
+            .allowsHitTesting(list.count > 1)
             Spacer(minLength: 8)
             Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 18)).foregroundStyle(Color.muted).frame(width: 44, height: 44) }
                 .accessibilityLabel("Settings").padding(.trailing, -10)
         }
-        .padding(.horizontal, 16).frame(height: 55)
+        .padding(.horizontal, 16).frame(height: 55).padding(.bottom, 1)   // the last point is the hairline, as on the web tabs
         .background(Color.night.ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) { Color.line.frame(height: 1) }
         .dynamicTypeSize(.large)
@@ -125,7 +136,7 @@ struct Root: View {
         .padding(.horizontal, 16).padding(.top, 12)
     }
     private var line: String {
-        guard let d = detail else { return "WoW Companion" }
+        guard let d = detail else { return "" }
         let what = "Level \(d.level.map(String.init) ?? "?") \(list.first { $0.key == d.key }?.class ?? "")".trimmingCharacters(in: .whitespaces)
         return [what, retail ? (list.first { $0.key == d.key }?.realm ?? "") : "WoW Forever"].filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -153,8 +164,8 @@ struct Root: View {
     }
 
     private static func unreachable(_ error: Error) -> String {
-        if Pairing.token != nil { return "Can't reach WoW Companion.\n\(error.localizedDescription)\n\nCheck this phone's internet connection, then try again." }
-        return "Can't reach your computer at \(Server.host).\n\(error.localizedDescription)\n\nIt has to be on, running WoW Companion, and on the same network as this phone (or the same VPN). The address is in Settings."
+        if Pairing.token != nil { return "Can't reach altstar.\n\(error.localizedDescription)\n\nCheck this phone's internet connection, then try again." }
+        return "Can't reach your computer at \(Server.host).\n\(error.localizedDescription)\n\nIt has to be on, running altstar, and on the same network as this phone (or the same VPN). The address is in Settings."
     }
 
     func load() async {
@@ -164,7 +175,7 @@ struct Root: View {
         defer { loading = false; if chosen != asked { Task { await load() } } }   // someone else was picked meanwhile
         do {
             list = try await Server.characters()
-            guard let pick = Server.pick(list, key: chosen.isEmpty ? nil : chosen) else { error = "No characters yet. In game, type /companion save."; return }
+            guard let pick = Server.pick(list, key: chosen.isEmpty ? nil : chosen) else { error = "No characters yet. In game, type /altstar save."; return }
             let d = try await Server.character(pick.key)
             if let p = d.cutout, let data = try? await Server.data(p), let cg = Picture.fit(data, max: 1200, crop: false) {
                 picture = UIImage(cgImage: cg)
@@ -218,14 +229,55 @@ struct Face: View {
     }
 }
 
+/// The app icon's tile, for screens with no character on them yet.
+struct Mark: View {
+    var size: CGFloat = 76
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: "#251b46"), Color(hex: "#0e0920")], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [Color.violet.opacity(0.75), .clear], center: .center, startRadius: 0, endRadius: size * 0.49)
+            Star().fill(Color.goldFill).frame(width: size * 0.755, height: size * 0.755)
+        }
+        .frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+        .shadow(color: Color.violet.opacity(0.45), radius: size * 0.3)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Mark, name and tagline: the top of the first screen and of Settings.
+struct Brand: View {
+    var size: CGFloat = 76
+    var body: some View {
+        VStack(spacing: 0) {
+            Mark(size: size)
+            Text("altstar").font(.cinzel(size * 0.47)).foregroundStyle(Color.ink).padding(.top, size * 0.2)
+            Text("a little piece of another world.").font(.system(.body, design: .serif).italic()).foregroundStyle(Color.muted).padding(.top, 3)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// The app's buttons (.btn and .btn.gold in app.css).
+struct Pill: ButtonStyle {
+    var gold = false
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.body.weight(.semibold)).foregroundStyle(gold ? Color.onGold : Color.ink)
+            .padding(.horizontal, 24).frame(maxWidth: .infinity, minHeight: 48)
+            .background { if gold { Capsule().fill(Color.goldFill) } else { Capsule().fill(Color.surface2) } }
+            .overlay { if !gold { Capsule().strokeBorder(Color.line2) } }
+            .opacity(enabled ? 1 : 0.5).scaleEffect(configuration.isPressed ? 0.97 : 1)
+    }
+}
+
 struct Problem: View {
     let text: String
     let retry: () -> Void
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "wifi.exclamationmark").font(.largeTitle).foregroundStyle(.secondary)
-            Text(text).multilineTextAlignment(.center).foregroundStyle(.secondary)
-            Button("Try again", action: retry).buttonStyle(.borderedProminent)
+        VStack(spacing: 20) {
+            Mark()
+            Text(text).font(.subheadline).multilineTextAlignment(.center).foregroundStyle(Color.muted)
+            Button("Try again", action: retry).buttonStyle(Pill(gold: true)).fixedSize()
         }
         .padding(32).padding(.top, 80)
     }
@@ -342,6 +394,7 @@ enum Links {
     static let privacy = URL(string: "https://realworldbuilder.github.io/wow-companion/privacy.html")!
     static let site = URL(string: "https://realworldbuilder.github.io/wow-companion/")!
     static let help = URL(string: "https://github.com/realworldbuilder/wow-companion/issues")!
+    static let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
     static let notice = "Made by a player. Not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc."
 }
 
@@ -356,6 +409,7 @@ struct Settings: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { Brand(size: 60).padding(.vertical, 4) }.listRowBackground(Color.clear)
                 if !Server.hub.isEmpty {
                     Section {
                         if paired {
@@ -367,6 +421,7 @@ struct Settings: View {
                         if let problem { Text(problem).foregroundStyle(Color.ember) }
                         else { Text(!paired ? "Use a code from your computer to see your characters from anywhere." : Pairing.isDemo ? "You are looking at a demo character." : "Your computer sends your characters after each /reload or logout.") }
                     }
+                    .listRowBackground(Color.surface)
                     .disabled(busy)
                     .confirmationDialog("Delete everything stored online?", isPresented: $sure, titleVisibility: .visible) {
                         Button("Delete everything", role: .destructive) {
@@ -380,23 +435,24 @@ struct Settings: View {
                 }
                 if !paired { Section {
                     NavigationLink("Your computer's address") { OwnComputer { dismiss(); done() } }
-                } footer: { Text("For running WoW Companion on your own network, with nothing stored online.") } }
+                } footer: { Text("For running altstar on your own network, with nothing stored online.") }.listRowBackground(Color.surface) }
                 Section {
-                    Text("Long-press the Home Screen → Edit → Add Widget → Companion. Lock Screen and StandBy work too. Widgets refresh about every 15 minutes, and whenever you open this app.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                } header: { Text("Widgets") }
+                    Text("Touch and hold the Home Screen, tap Edit, then Add Widget, and choose altstar. It works on the Lock Screen and in StandBy too. Widgets refresh about every 15 minutes, and whenever you open this app.")
+                        .font(.footnote).foregroundStyle(Color.muted)
+                } header: { Text("Widgets") }.listRowBackground(Color.surface)
                 Section {
                     Link("Privacy", destination: Links.privacy)
                     Link("Help and questions", destination: Links.help)
-                } header: { Text("About") } footer: { Text(Links.notice) }
+                } header: { Text("About") } footer: { Text("\(Links.notice)\n\naltstar \(Links.version)") }.listRowBackground(Color.surface)
             }
-            .navigationTitle("Settings")
+            .scrollContentBackground(.hidden).background(Sky().ignoresSafeArea())
+            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
     }
 }
 
-/// The self-hosted way: the address of the computer running WoW Companion.
+/// The self-hosted way: the address of the computer running altstar.
 struct OwnComputer: View {
     let done: () -> Void
     @State private var host = Server.ownHost
@@ -406,11 +462,13 @@ struct OwnComputer: View {
                 TextField(Server.builtIn.isEmpty ? "192.168.1.20:4210" : Server.builtIn, text: $host)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Address")
             } footer: {
-                Text("Start WoW Companion on the computer you play on. It prints this address. Your phone has to be on the same network, or the same VPN.\(Server.builtIn.isEmpty ? "" : " Leave it empty for the one built in.")")
-            }
+                Text("Start altstar on the computer you play on. It prints this address. Your phone has to be on the same network, or the same VPN.\(Server.builtIn.isEmpty ? "" : " Leave it empty for the one built in.")")
+            }.listRowBackground(Color.surface)
             Button("Save") { Server.ownHost = host; done() }
                 .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty && Server.builtIn.isEmpty && Server.ownHost.isEmpty)
+                .listRowBackground(Color.surface)
         }
+        .scrollContentBackground(.hidden).background(Sky().ignoresSafeArea())
         .navigationTitle("Your computer").navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -429,9 +487,12 @@ struct Pair: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if canClose { HStack { Spacer(); Button("Close") { dismiss() } } }
-                Text("Connect your character").font(.custom("Cinzel", size: 32, relativeTo: .largeTitle).bold()).padding(.top, 40)
+                Brand().padding(.top, canClose ? 0 : 28).padding(.bottom, 14)
+                Text("Connect your character").font(.custom("Cinzel", size: 21, relativeTo: .title2).bold()).foregroundStyle(Color.ink)
                 Text("Look around with a demo character, or type the code from the computer you play on. This command shows one:").foregroundStyle(Color.muted)
                 Text("npx github:realworldbuilder/wow-companion connect").font(.system(.footnote, design: .monospaced)).foregroundStyle(Color.goldHi).textSelection(.enabled)
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.surface, in: RoundedRectangle(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line))
                 TextField("ABCD-2345", text: $code)
                     .font(.system(.largeTitle, design: .rounded).bold()).multilineTextAlignment(.center)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled().accessibilityLabel("Code")
@@ -443,10 +504,10 @@ struct Pair: View {
                         if shown != v { code = shown }
                     }
                 if let problem { Text(problem).foregroundStyle(Color.ember).font(.callout) }
-                Button { claim(code) } label: { Text(busy ? "Connecting…" : "Connect").bold().foregroundStyle(Color(red: 35 / 255, green: 20 / 255, blue: 5 / 255)).frame(maxWidth: .infinity).padding(.vertical, 8) }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(busy || code.count != 9)
-                Button { claim("DEMO") } label: { Text("Look around first").frame(maxWidth: .infinity).padding(.vertical, 8) }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(busy)
+                Button { claim(code) } label: { Text(busy ? "Connecting…" : "Connect") }
+                    .buttonStyle(Pill(gold: true)).disabled(busy || code.count != 9)
+                Button { claim("DEMO") } label: { Text("Look around first") }
+                    .buttonStyle(Pill()).disabled(busy)
                 Text("Connecting stores a copy of your characters online so this phone can read them. You can delete it in Settings.").font(.footnote).foregroundStyle(Color.muted)
                 VStack(alignment: .leading, spacing: 0) {
                     Button("Use my own computer's address instead") { own = true }.frame(minHeight: 44)

@@ -1,4 +1,4 @@
-# WoW Companion design: "night elf at dusk"
+# altstar design: "night elf at dusk"
 
 A modern phone app that is plainly Warcraft. The model is a polished mobile game hub (deep violet, rounded cards,
 pill buttons, a hero character breaking out of the frame), with Warcraft supplied by three things only: warm gold,
@@ -72,6 +72,11 @@ shadow, and never a box inside a box. Buttons are pills; the primary is gold, th
 - **Tab bar**: docked, full width, a hairline above, gold for the chosen tab; hidden in the iPhone app (`?app=1`).
 - **Edges**: everything lines up on 16 px.
 
+- **The mark** (`.mark`; native `Mark`, `Brand`, `Star`): the app icon's gold star on violet, 76 px. It opens every screen that has
+  no character on it: pairing, no save yet, no connection, Settings. Never beside a character.
+- **Widgets**: the same tokens, Cinzel for the name (the font is bundled in the widget too), the violet XP bar.
+- **The site** (`site/index.html`): the same colours and type as the app. Its screenshots are the demo's own tabs.
+
 ## Checking a change
 
 `node tools/shoot.mjs "http://127.0.0.1:4210/?c=<key>#<tab>" out.png 1400` draws a tab at iPhone size in headless
@@ -86,6 +91,6 @@ the iPhone app a pick there is posted to the native shell (`character` message),
 character with no portrait file is drawn by Mogshot from `data/looks.json` (`race`, `sex`, `choices`) in today's gear.
 
 **A shared slide** (`app/share.js`): Share, beside the close button, draws the slide again as a 1080 x 1920 JPEG and opens the
-share sheet. Same art, type and tokens as the slide, with room at the top and bottom for Instagram's own bars. It carries only
-what the slide shows (never more of a screenshot than was on screen) and drops the "2 d ago", which would soon be wrong.
+share sheet. Same art, type and tokens as the slide, with room at the top and bottom for Instagram's own bars. A small gold
+`altstar ✦` sits at the top right. Beyond that it carries only what the slide shows (never more of a screenshot than was on screen) and drops the "2 d ago", which would soon be wrong.
 Change `.st` in `app.css` and `slideCard` together.

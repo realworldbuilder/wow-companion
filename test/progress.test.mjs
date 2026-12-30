@@ -7,7 +7,7 @@ import { buildModel } from "../lib/model.mjs";
 import { agentView } from "../lib/agent.mjs";
 
 const read = f => loadCharacters(fs.readFileSync(new URL(f, import.meta.url), "utf8")).characters[0];
-const model = buildModel(read("../addon/tests/fixtures/Companion.lua"));
+const model = buildModel(read("../addon/tests/fixtures/Altstar.lua"));
 
 test("vault rows come in the game's order, each slot capped at its threshold", () => {
   assert.deepEqual(model.progress.vault.map(r => r.kind), ["raid", "dungeon"]);
