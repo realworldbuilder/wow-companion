@@ -8,19 +8,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Companion">
-<meta name="theme-color" content="#0e0920">
+<meta name="theme-color" content="#0b0814">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/Cinzel.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/app.css?v=21">
 </head>
 <body>
 <header class="top">
   <button class="me" id="who" type="button"><span class="avatar" id="avatar">C</span><span class="me-t"><span class="me-k" id="mek">WoW Companion</span><span class="me-n" id="men">Companion</span></span><span class="caret" id="caret" hidden>▾</span></button>
   <div class="sync" id="sync"><span class="dot"></span><span id="synctext">connecting</span></div>
 </header>
-<main id="view" class="view"></main>
+<div class="scroll" id="scroll"><div class="cast" id="cast" hidden></div>
+<main id="view" class="view"></main></div>
 <nav class="tabs" id="tabs">
   <a href="#path" data-tab="path"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg><span>Path</span></a>
   <a href="#character" data-tab="character"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Character</span></a>
@@ -30,8 +31,12 @@
   <a href="#journal" data-tab="journal"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 11h8M8 15h6"/></svg><span>Journal</span></a>
 </nav>
 <div class="sheet" id="sheet" hidden><div class="sheet-card" id="sheetcard"></div></div>
+<div class="st" id="story" role="dialog" aria-modal="true" aria-label="Story" hidden></div>
 <script src="/config.js"></script>
-<script src="/path.js"></script>
-<script src="/app.js"></script>
+<script src="/pair.js?v=21"></script>
+<script src="/path.js?v=21"></script>
+<script src="/week.js?v=21"></script>
+<script src="/stories.js?v=21"></script>
+<script src="/app.js?v=21"></script>
 </body>
 </html>

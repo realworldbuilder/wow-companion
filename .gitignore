@@ -4,3 +4,6 @@ ref/
 .DS_Store
 dist/
 CLAUDE.local.md
+cloud/public/
+cloud/.local/
+cloud/.wrangler/

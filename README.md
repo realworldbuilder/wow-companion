@@ -41,8 +41,8 @@ Claude Desktop, Cursor, Codex, Gemini CLI and anything else that speaks MCP:
 
 Tools: `list_characters`, and `get_character` with any of the sections `character`, `stats`, `gear`, `talents`
 (loadout, import string, every talent taken with its text, saved loadouts), `keybinds` (every key on every bar and
-modifier, each ability's tooltip), `guide` (opener and priorities on your keys, unbound steps, talents to learn) and
-`journal` (recent days). Then ask: *"What am I doing wrong in my opener?"*, *"Which of my keys are wasted?"*,
+modifier, each ability's tooltip), `guide` (opener and priorities on your keys, unbound steps, talents to learn),
+`progress` (retail: level, vault, keys, lockouts, renown, currencies, professions, quests) and `journal` (recent days). Then ask: *"What am I doing wrong in my opener?"*, *"Which of my keys are wasted?"*,
 *"Write last night up as a journal entry."*
 
 No MCP? Paste JSON into any chat:
@@ -53,6 +53,8 @@ npx github:realworldbuilder/wow-companion export --only talents,keybinds    # --
 
 ## The app
 
+- **Week:** your level and rested XP, the Great Vault with what each slot still needs, Mythic+ rating, keystone and season
+  bests, raid bosses left, renown, currencies with their weekly caps, professions and the quest log.
 - **Character:** portrait, level, spec, item level, stats, every slot in quality colours, the look code.
 - **Build:** every spec's saved loadouts with Copy, every talent with its description.
 - **Keys:** each form and modifier layer as a keyboard, the spell on every key; tap for the tooltip.

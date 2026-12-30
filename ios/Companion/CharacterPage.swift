@@ -9,7 +9,7 @@ struct CharacterPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             hero
-            if let f, let xp = f.xp, let max = f.xpMax, max > 0 { XPBar(xp: xp, max: max, tint: tint) }
+            if let xp = f?.xp ?? d.model.progress?.xp, let max = f?.xpMax ?? d.model.progress?.xpMax, max > 0, d.level ?? 0 < d.model.progress?.maxLevel ?? 999 { XPBar(xp: xp, max: max, tint: tint) }
             facts
             if let plan = f?.plan?.title { Card(title: "Next") { Text(plan).font(.subheadline) } }
             if let t = f?.day, (t.seconds ?? 0) > 0 { today(t) }
@@ -24,62 +24,60 @@ struct CharacterPage: View {
         .padding(.horizontal, 16).padding(.bottom, 32)
     }
 
-    // The character standing over a pool of violet light, the name card rising over their feet (as on the web app).
+    // The character in front of their own newest screenshot, the name over their feet, then one strip of facts (as the
+    // web app's .hero and .facts). The first fact is the only gold one.
     var hero: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .bottom) {
-                RadialGradient(colors: [Color.violet.opacity(0.55), .clear], center: UnitPoint(x: 0.5, y: 0.62), startRadius: 0, endRadius: 190)
-                Ellipse().fill(RadialGradient(colors: [Color.gold.opacity(0.32), .clear], center: .center, startRadius: 0, endRadius: 120))
-                    .frame(width: 250, height: 44).offset(y: 14)
+        VStack(alignment: .leading, spacing: 10) {
+            ZStack(alignment: .bottomLeading) {
+                GeometryReader { g in
+                    ZStack {
+                        RadialGradient(colors: [Color.violet.opacity(0.42), .clear], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 0, endRadius: 240)
+                        if let b = d.backdrop {
+                            let shot = b.hasPrefix("/shots/")   // the game's bars sit round a screenshot's edge: use its middle
+                            AsyncImage(url: Server.url(b)) { $0.resizable().scaledToFill() } placeholder: { Color.clear }
+                                .frame(width: g.size.width, height: g.size.height)
+                                .scaleEffect(shot ? 2.1 : 1.04).blur(radius: shot ? 9 : 3)
+                        }
+                    }
+                    .frame(width: g.size.width, height: g.size.height).clipped()
+                }
+                LinearGradient(stops: [.init(color: .night.opacity(0.5), location: 0), .init(color: .clear, location: 0.24), .init(color: .clear, location: 0.45), .init(color: .night, location: 1)], startPoint: .top, endPoint: .bottom)
                 if let picture {
-                    Image(uiImage: picture).resizable().scaledToFit().frame(height: 330)
-                        .shadow(color: .black.opacity(0.7), radius: 20, y: 14).offset(y: 34)
+                    Image(uiImage: picture).resizable().scaledToFit().frame(height: 440)
+                        .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
+                        .padding(.top, 14).frame(maxWidth: .infinity).frame(height: 430, alignment: .top)
                 } else {
-                    Text(String(d.name.prefix(1))).font(.cinzel(150)).foregroundStyle(Color.gold.opacity(0.2)).frame(maxHeight: .infinity)
+                    Text(String(d.name.prefix(1))).font(.cinzel(150)).foregroundStyle(Color.gold.opacity(0.18)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                LinearGradient(stops: [.init(color: .clear, location: 0.48), .init(color: .night.opacity(0.82), location: 0.78), .init(color: .night, location: 0.98)], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(d.game == "forever" ? "WoW Forever" : "Midnight · \(d.realm ?? "")").font(.caption.weight(.bold)).foregroundStyle(Color.gold)
+                    Text(d.name).font(.cinzel(38, .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 10).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(d.line ?? "").font(.subheadline).foregroundStyle(.white)
+                }
+                .padding(.horizontal, 16).padding(.bottom, 6)
+            }
+            .frame(height: 430).clipped().padding(.horizontal, -16)
+
+            HStack(spacing: 0) {
+                let strip: [(String, String)] = [d.level.map { ("Level", "\($0)") }, d.ilvl.map { ("Item level", String(format: "%g", $0)) },
+                    (f?.money ?? d.model.progress?.money).map { ("Gold", Int($0 / 10000).formatted()) }].compactMap { $0 }
+                ForEach(Array(strip.enumerated()), id: \.offset) { i, s in
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(s.0).font(.caption).foregroundStyle(Color.muted)
+                        Text(s.1).font(.title2.weight(.bold).monospacedDigit()).foregroundStyle(i == 0 ? Color.gold : .white).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .padding(.leading, i == 0 ? 0 : 14).frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .leading) { if i > 0 { Rectangle().fill(Color.line2).frame(width: 1) } }
                 }
             }
-            .frame(height: 290).frame(maxWidth: .infinity)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(d.game == "forever" ? "WOW FOREVER" : (d.realm ?? "Retail").uppercased())
-                    .font(.caption2.weight(.bold)).tracking(1.2).foregroundStyle(Color.gold)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(Capsule().fill(Color.gold.opacity(0.12))).overlay(Capsule().stroke(Color.gold.opacity(0.3)))
-                Text(d.name).font(.cinzel(34, .heavy)).foregroundStyle(Color.gold)
-                    .shadow(color: Color.gold.opacity(0.3), radius: 12).padding(.top, 8)
-                Text(d.line ?? "").font(.subheadline).foregroundStyle(.white)
-                if let r = d.realm { Text(r).font(.footnote).foregroundStyle(Color.muted) }
-                HStack(spacing: 9) {
-                    if let l = d.level { tile("Level", "\(l)") }
-                    if let m = Fmt.money(f?.money) { tile("Gold", m) }
-                    if d.game != "forever", let i = d.ilvl { tile("Item level", String(format: "%.0f", i)) }
-                }
-                .padding(.top, 12)
-            }
-            .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 28).fill(LinearGradient(colors: [Color.surface2.opacity(0.97), Color.surface], startPoint: .top, endPoint: .bottom)))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Color.line2, lineWidth: 1))
-            .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
-            .padding(.top, -18)
         }
-    }
-
-    func tile(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption).foregroundStyle(Color.muted)
-            Text(value).font(.title3.weight(.bold).monospacedDigit()).foregroundStyle(Color.gold).lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .padding(.horizontal, 12).padding(.vertical, 10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [Color.surface2, Color.surface], startPoint: .topLeading, endPoint: .bottomTrailing)))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.line, lineWidth: 1))
     }
 
     var facts: some View {
         let items: [(String, String)] = [
-            f?.zone.map { ("map", [$0, f?.subzone].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) },
-            Fmt.money(f?.money).map { ("dollarsign.circle", $0) },
-            d.ilvl.map { ("shield.lefthalf.filled", "Item level \(String(format: "%.1f", $0))") },
-            f?.hearth.map { ("house", "Hearth: \($0)") },
+            (f?.zone ?? d.model.progress?.zone).map { ("map", [$0, f?.subzone].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) },
+            (f?.hearth ?? d.model.progress?.hearth).map { ("house", "Hearth: \($0)") },
             d.model.character?.guild.map { ("person.3", "<\($0)>") },
             Fmt.hours(d.model.character?.played).map { ("hourglass", "\($0) played") },
         ].compactMap { $0 }
@@ -105,9 +103,16 @@ struct CharacterPage: View {
 
     func stat(_ v: String, _ l: String) -> some View {
         VStack(spacing: 2) {
-            Text(v).font(.headline.monospacedDigit()).foregroundStyle(Color.gold).lineLimit(1).minimumScaleFactor(0.6)
+            Text(v).font(.headline.monospacedDigit()).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
             Text(l).font(.caption2).foregroundStyle(Color.muted)
         }.frame(maxWidth: .infinity)
+    }
+
+    /// The lowest item level worn, when the pieces differ: where the next upgrade counts most.
+    func lowest(_ gear: [Gear]) -> Int? {
+        let levels = gear.filter { $0.slot != "shirt" && $0.slot != "tabard" }.compactMap(\.ilvl)
+        guard levels.count > 3, let low = levels.min(), low != levels.max() else { return nil }
+        return low
     }
 
     func gearCard(_ gear: [Gear]) -> some View {
@@ -118,14 +123,14 @@ struct CharacterPage: View {
                         AsyncImage(url: g.itemId.map { Server.url("/icon/item/\($0).png") }) { img in img.resizable() } placeholder: {
                             RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.06))
                         }
-                        .frame(width: 30, height: 30).clipShape(RoundedRectangle(cornerRadius: 5))
-                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.quality(g.quality).opacity(0.7), lineWidth: 1))
+                        .frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 9))
+                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.quality(g.quality), lineWidth: 1.5))
                         VStack(alignment: .leading, spacing: 0) {
                             Text(g.name ?? "—").font(.subheadline.weight(.semibold)).foregroundStyle(Color.quality(g.quality)).lineLimit(1)
                             Text(g.slotName ?? g.slot ?? "").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if let i = g.ilvl { Text("\(i)").font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                        if let i = g.ilvl, g.slot != "shirt", g.slot != "tabard" { Text("\(i)").font(.callout.weight(.bold).monospacedDigit()).foregroundStyle(i == lowest(gear) ? Color.ember : .white) }
                     }
                 }
             }
@@ -212,15 +217,13 @@ struct Card<C: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 9) {
-                Rectangle().fill(LinearGradient(colors: [Color.goldHi, Color.goldLo], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 7, height: 7).rotationEffect(.degrees(45)).shadow(color: Color.gold.opacity(0.6), radius: 4)
                 Text(title).font(.cinzel(16)).foregroundStyle(.white)
             }
             content
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22).fill(Color.surface))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.line, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 20).fill(Color.surface))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.line, lineWidth: 1))
     }
 }
 

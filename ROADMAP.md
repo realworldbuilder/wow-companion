@@ -103,7 +103,8 @@ players need a way in. Two ways, to choose between:
 - **Paid or free.** The guide's data is open (GPL add-on, OpenXP published openly). If there is ever a paid tier,
   it should sell convenience (more Ask answers, no ads, widgets), never lock guide data. Or nothing paid at all.
 - **Self-run or hosted** (above).
-- **Forever only, or retail too.** The retail add-on and Guide tab exist; phases 1, 4 and 5 are Forever first.
+- **Forever only, or retail too.** Retail has its own first tab since 27 Dec 2026: Week (vault, keys, lockouts, renown,
+  currencies, professions, quests), from add-on 0.3.0. Phases 1, 4 and 5 are Forever first.
 
 ## Order of work
 

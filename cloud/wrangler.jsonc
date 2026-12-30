@@ -1,0 +1,12 @@
+{
+  // The hosted Companion. `node cloud/build.mjs` fills public/ first; README.md has the one-time setup.
+  "name": "wow-companion",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-20",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "public", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "wow-companion", "database_id": "7ece7046-c20c-4823-bcbc-9b98f7f0a4ad" }],
+  "kv_namespaces": [{ "binding": "FILES", "id": "81c27769f03e47e1bc7097dd81779ce1" }],
+  "triggers": { "crons": ["23 9 * * *"] }
+}

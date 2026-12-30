@@ -2,13 +2,13 @@
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const PATH_ON = !!(window.COMPANION && window.COMPANION.path); // the Forever Path tab: only where the server has it
-const TABS = PATH_ON ? ["path", "character", "build", "keys", "guide", "journal"] : ["character", "build", "keys", "guide", "journal"];
+const TABS = ["path", "character", "build", "keys", "guide", "journal"];
 const HOME = TABS[0];
-if (!PATH_ON) document.querySelector('#tabs a[data-tab="path"]')?.remove();
 const GLYPH = { level: "▲", zone: "◆", achievement: "★", boss: "⚔", death: "☠", mount: "♞", note: "✎", mark: "✎", photo: "◉", spec: "✦", quest: "✓", chat: "❝", dungeon: "⛫", flightpath: "➶", flight: "➶", hearth: "⌂", learned: "✦", loot: "◈", group: "☍" };
 const STAT_ORDER = [["health", "Health"], ["agility", "Agility"], ["intellect", "Intellect"], ["strength", "Strength"], ["stamina", "Stamina"], ["armor", "Armor"], ["crit", "Crit %"], ["haste", "Haste %"], ["mastery", "Mastery %"], ["versatility", "Vers %"]];
 const LEFT = ["head", "neck", "shoulder", "back", "chest", "shirt", "tabard", "wrist"];
 const RIGHT = ["hands", "waist", "legs", "feet", "finger1", "finger2", "trinket1", "trinket2"];
+const ALL_SLOTS = ["head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist", "legs", "feet", "finger1", "finger2", "trinket1", "trinket2", "mainHand", "offHand", "ranged", "shirt", "tabard"];
 const SLOT_NAMES = { ranged: "Ranged", head: "Head", neck: "Neck", shoulder: "Shoulder", back: "Back", chest: "Chest", shirt: "Shirt", tabard: "Tabard", wrist: "Wrist", hands: "Hands", waist: "Waist", legs: "Legs", feet: "Feet", finger1: "Ring", finger2: "Ring", trinket1: "Trinket", trinket2: "Trinket", mainHand: "Main hand", offHand: "Off hand" };
 
 // The main (the server marks him: Rambleon on Forever) opens on every visit; tapping the name in the header shows
@@ -47,7 +47,8 @@ async function copyText(text) {
 async function loadList() {
   const res = await fetch("/api/characters", { cache: "no-store" });
   const d = await res.json();
-  state.sync = d.sync; state.list = d.characters;
+  state.list = d.characters;
+  state.sync = state.data?.key === state.key ? state.data.sync : d.sync;     // each game saves on its own clock
   // the main first, then Forever, then the highest level and the freshest snapshot
   state.list.sort((a, b) => (b.main - a.main) || ((b.game === "forever") - (a.game === "forever")) || (b.level || 0) - (a.level || 0) || (b.takenAt || 0) - (a.takenAt || 0));
   if (!state.list.find(c => c.key === state.key)) state.key = state.list[0]?.key || null;
@@ -61,17 +62,43 @@ async function loadCharacter() {
   if (state.data) { document.documentElement.style.setProperty("--class", state.data.color || "#ffd100"); state.sync = state.data.sync; renderSync(); }
 }
 let lastMtime = null;
+// The first tab is the Path for a Forever character and the Week for a retail one.
+const PATH_ICON = $('#tabs a[data-tab="path"] svg').innerHTML;
+const chosen = () => state.list.find(c => c.key === state.key);
+const onForever = () => PATH_ON && (chosen()?.game === "forever" || !state.list.length);
+function markTabs() {
+  const first = $('#tabs a[data-tab="path"] span');
+  if (first && first.textContent !== (onForever() ? "Path" : "Week")) {
+    first.textContent = onForever() ? "Path" : "Week";
+    first.previousElementSibling.innerHTML = onForever() ? PATH_ICON : `<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>`;
+  }
+  $('#tabs a[data-tab="guide"]').hidden = onForever();        // no spec guides on Forever
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab()));
+  renderCast();
+}
+function choose(key) {
+  state.key = key;
+  sessionStorage.setItem("companion.key", key);
+  state.data = null; pathState.shown = null; state.slot = null;
+  if (chosen()?.game === "forever") pathState.key = key;
+  $("#sheet").hidden = true;
+  try { window.webkit?.messageHandlers?.character?.postMessage(key); } catch { /* a browser */ }   // the iPhone app moves its other tabs too
+  refresh(true);
+}
 async function refresh(force = false) {
-  if (tab() === "path") {
+  if (NEEDS_PAIR) return;
+  if (tab() === "path" && PATH_ON) { try { await loadList(); } catch { /* the Path keeps its own copy for offline */ } }
+  if (tab() === "path" && onForever()) {
+    if (chosen()) pathState.key = state.key;
     state.tab = "path";
-    document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === "path"));
+    markTabs();
     await loadForever();
-    if (tab() === "path") renderPath(force && !pathState.shown);
+    if (tab() === "path" && onForever()) renderPath(force && !pathState.shown);
     return;
   }
   try {
     const d = await loadList();
-    if (force || !state.data || d.sync.fileMtime !== lastMtime || state.data.key !== state.key) {
+    if (force || !state.data || d.sync.fileMtime !== lastMtime || state.data.key !== state.key || chosen()?.takenAt !== state.data.takenAt) {
       lastMtime = d.sync.fileMtime;
       await loadCharacter();
       render();
@@ -83,10 +110,12 @@ async function refresh(force = false) {
 function renderSync() {
   const s = state.sync; const el = $("#sync");
   if (!s) return;
-  el.className = "sync " + (s.macReachable ? "ok" : "bad");
-  $("#synctext").textContent = s.macReachable ? ago(s.syncedAt) : (s.mode === "ssh" ? "game Mac away" : "no game folder");
+  const old = s.macReachable && Date.now() - ((chosen()?.takenAt || 0) * 1000 || s.syncedAt || Date.now()) > 7 * 86400000;
+  el.className = "sync " + (!s.macReachable ? "bad" : old ? "old" : "ok");
+  const taken = chosen()?.takenAt;
+  $("#synctext").textContent = s.macReachable ? ago(taken ? taken * 1000 : s.syncedAt) : (s.mode === "ssh" ? "game Mac away" : "no game folder");
   el.title = s.lastError || s.hint;
-  el.onclick = () => toast(s.hint);
+  el.onclick = () => CLOUD ? cloudSheet() : toast(s.hint);
 }
 // the header: the character's face, name and level; tap to switch when there are several
 function setMe(name, kicker, art, many) {
@@ -97,32 +126,80 @@ function setMe(name, kicker, art, many) {
   if (av.dataset.art === (art || "")) return;
   av.dataset.art = art || "";
   av.textContent = (name || "C")[0];
-  if (art) { const img = new Image(); img.alt = ""; img.onload = () => { if (av.dataset.art === art) { av.textContent = ""; av.appendChild(img); } }; img.src = art; }
+  if (art) { const img = new Image(); img.alt = ""; img.onload = () => { if (av.dataset.art === art) { av.textContent = ""; av.appendChild(img); faceCrop(img); } }; img.src = art; }
 }
+// Where the head is across a cutout: the middle of what is drawn in its top fifth. Weapons and capes make the
+// picture's own centre wrong for both the header's portrait and the hero.
+const faces = new Map();
+function faceX(img) {
+  if (faces.has(img.src)) return faces.get(img.src);
+  let x = .5;
+  try {
+    const w = 80, h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth)), cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0, w, h);
+    const rows = Math.max(1, Math.round(h * .2)), px = g.getImageData(0, 0, w, rows).data, cols = new Array(w).fill(0);
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 128) cols[(i >> 2) % w]++;
+    const half = cols.reduce((a, b) => a + b, 0) / 2;
+    let n = 0;
+    x = half ? cols.findIndex(v => (n += v) >= half) / w : .5;
+  } catch { /* leave it centred */ }
+  faces.set(img.src, x);
+  return x;
+}
+function faceCrop(img, box = 40) {
+  // the head is about a fifth of a standing figure: scale so it fills the ring
+  const height = box * 3.6, width = height * img.naturalWidth / img.naturalHeight;
+  Object.assign(img.style, { height: `${height}px`, width: `${width}px`, left: `${box / 2 - faceX(img) * width}px`, top: `${-box / 20}px` });
+}
+const whoLine = c => [`Level ${c.level ?? "?"} ${c.class || ""}`.trim(), c.game === "retail" ? c.realm : "WoW Forever"].filter(Boolean).join(" · ");
 function renderWho() {
   const b = $("#who");
   const me = state.list.find(c => c.key === state.key);
-  setMe(me?.name, me ? [me.level ? `Level ${me.level}` : "", me.class, me.game === "forever" ? "WoW Forever" : me.realm].filter(Boolean).join(" · ") : "", me?.cutout, state.list.length > 1);
-  if (state.list.length < 2) { b.onclick = null; return; }
-  b.onclick = () => {
-    const i = state.list.findIndex(c => c.key === state.key);
-    state.key = state.list[(i + 1) % state.list.length].key;
-    sessionStorage.setItem("companion.key", state.key);
-    refresh(true);
-  };
+  setMe(me?.name, me ? whoLine(me) : "", me?.cutout, state.list.length > 1);
+  b.onclick = state.list.length > 1 ? pickSheet : null;
+}
+// Everyone in a row under the header, each with their latest news; a tap plays their story (stories.js)
+function renderCast() {
+  const el = $("#cast"), show = state.list.length > 1 && ["path", "character"].includes(tab());
+  el.hidden = !show;
+  if (!show) return;
+  const now = tab() === "path" && onForever() ? pathState.key || state.key : state.key;
+  const label = c => `Level ${c.level ?? "?"}`;
+  const sig = JSON.stringify([now, state.list.map(c => [c.key, c.level, c.cutout, c.moments?.headline, isNew(c)])]);
+  if (el.dataset.sig === sig) return;
+  el.dataset.sig = sig;
+  el.innerHTML = state.list.map(c => `<button type="button" data-pick="${esc(c.key)}" class="${c.key === now ? "on" : ""} ${isNew(c) ? "new" : ""}" ${c.key === now ? 'aria-current="true"' : ""}><span class="ring"><span class="avatar">${esc(c.name[0])}</span></span><span class="n">${esc(c.name)}</span>${c.moments ? `<span class="h">${esc(c.moments.headline)}</span>` : ""}${c.moments ? "" : `<span class="l">${esc(label(c))}</span>`}</button>`).join("");
+  el.querySelectorAll("[data-pick]").forEach((b, i) => {
+    b.onclick = () => state.list[i].moments ? openStories(b.dataset.pick) : choose(b.dataset.pick);
+    face($(".avatar", b), state.list[i].cutout);
+  });
+}
+// everyone the app knows, one tap each
+function pickSheet() {
+  $("#sheetcard").innerHTML = `<h2 class="sheet-title">Characters</h2>${state.list.map(c => `<button class="who-row ${c.key === state.key ? "on" : ""}" data-pick="${esc(c.key)}">
+    <span class="avatar">${esc(c.name[0])}</span><span class="t"><b>${esc(c.name)}</b><span>${esc(c.line)} · ${c.game === "forever" ? "WoW Forever" : esc(c.realm)}</span></span></button>`).join("")}`;
+  $("#sheetcard").querySelectorAll("[data-pick]").forEach((b, i) => {
+    b.onclick = () => choose(b.dataset.pick);
+    const art = state.list[i].cutout;
+    if (art) { const img = new Image(); img.alt = ""; img.onload = () => { const av = $(".avatar", b); av.textContent = ""; av.appendChild(img); faceCrop(img); }; img.src = art; }
+  });
+  $("#sheet").hidden = false; $("#sheetcard").scrollTop = 0;
 }
 
 // --- tabs -----------------------------------------------------------------------------------------------------
 function render() {
+  const y = $("#scroll").scrollTop;
   const from = state.tab;
   state.tab = tab();
-  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === state.tab));
+  markTabs();
   const v = $("#view");
-  if (state.tab === "path") {
+  if (state.tab === "path" && onForever()) {
     if (!pathState.payload) { v.innerHTML = ""; refresh(true); return; }
     return renderPath(from !== "path");
   }
-  if (from === "path") {
+  if (from === "path" && pathState.shown) {
     // back to the retail character: its colour, its header, and its data if this is the first visit
     pathState.shown = null;
     if (state.data) document.documentElement.style.setProperty("--class", state.data.color || "#ffd100");
@@ -133,20 +210,30 @@ function render() {
     v.innerHTML = `<div class="empty-state"><div class="display">No character yet</div><p>Log in with the Companion addon on, then type <b>/companion save</b>. The app checks the game's saved file every 15 seconds.</p>${state.sync?.lastError ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
     return;
   }
-  v.innerHTML = ({ character, build, keys, guide, journal })[state.tab](state.data);
+  v.innerHTML = ({ path: week, character, build, keys, guide, journal })[state.tab](state.data);
   wire(v);
-  window.scrollTo(0, 0);
+  const place = `${state.key}/${location.hash}`;                             // new numbers on the same page keep your place
+  $("#scroll").scrollTop = state.place === place ? y : 0;
+  state.place = place;
 }
 
-// the character standing over a pool of light (a cutout from /cutout/<key>.png); the initial when there is no art
-function stage(art, name, cls = "") {
-  return `<div class="stage ${cls} ${art ? "" : "noart"}"><div class="initial">${esc((name || "?")[0])}</div>${art ? `<img class="art" src="${esc(art)}" alt="" onerror="this.parentNode.classList.add('noart');this.remove()">` : ""}</div>`;
+// The hero every opening page shares: the character in front of their own latest screenshot, the title over their feet,
+// then one strip of facts. The first fact is the only gold one.
+function heroHTML({ art, shot, name, kicker, live, title, line, sub, facts = [], cls = "" }) {
+  const world = shot || null;
+  const shown = facts.filter(f => f && f[1] != null && f[1] !== "");
+  return `<section class="hero ${cls} ${art ? "" : "noart"} ${world ? "" : "noworld"}"><div class="hero-bg">${world ? `<img class="${world.startsWith("/shots/") ? "shot" : ""}" src="${esc(world)}" alt="" onerror="this.remove()">` : ""}</div>
+    <div class="initial">${esc((name || "?")[0])}</div>
+    ${art ? `<img class="hero-art" src="${esc(art)}" alt="" onload="this.style.setProperty('--shift', (50 - faceX(this) * 100) * .8 + '%')" onerror="this.parentNode.classList.add('noart');this.remove()">` : ""}
+    <div class="hero-t"><span class="kicker ${live ? "live" : ""}">${esc(kicker)}</span><h1>${esc(title)}</h1>${line ? `<p>${esc(line)}</p>` : ""}${sub ? `<p class="sub">${esc(sub)}</p>` : ""}</div></section>
+    ${shown.length ? `<dl class="facts">${shown.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(typeof v === "number" ? v.toLocaleString() : v)}</dd></div>`).join("")}</dl>` : ""}`;
 }
 // "Chapter 61 — The Heart of Maraudon" → { no: "61", title: "The Heart of Maraudon" }
 function splitTitle(t) { const m = /^Chapter\s+(\d+)\s*[—–-]\s*(.+)$/.exec(t || ""); return m ? { no: m[1], title: m[2] } : { no: null, title: t || "" }; }
 // paragraphs; a last line that is only a name is the sign-off
 const prose = t => esc(t).split(/\n\s*\n/).map((p, i, all) => `<p${i === all.length - 1 && i > 0 && p.trim().split(/\s+/).length <= 3 && !/[.,"]$/.test(p.trim()) ? ' class="signoff"' : ""}>${p.trim()}</p>`).join("");
 const longDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+const isToday = iso => !iso || new Date(iso + "T12:00:00").toDateString() === new Date().toDateString();
 const shortDate = iso => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 function storyHTML(s, full) {
   const x = splitTitle(s.title);
@@ -169,47 +256,49 @@ function foreverBlock(f) {
     ${f.xpMax ? `<div class="xpline"><span><b>${(f.xp || 0).toLocaleString()}</b> / ${f.xpMax.toLocaleString()} xp</span><span>${pct}%</span></div>
     <div class="xpbar"><i style="width:${pct}%"></i></div>
     <div class="small muted" style="margin:8px 0 6px">${(f.xpMax - f.xp).toLocaleString()} xp to the next level</div>` : ""}
-    ${f.zone ? `<div class="row"><div class="t"><div class="n">${esc(f.subzone ? f.subzone + ", " : "")}${esc(f.zone)}</div><div class="d">where he stood at the last save${f.hearth ? ` · hearth: ${esc(f.hearth)}` : ""}</div></div></div>` : ""}
+    ${f.zone ? `<div class="row"><div class="t"><div class="n">${esc(f.subzone ? f.subzone + ", " : "")}${esc(f.zone)}</div><div class="d">at the last save${f.hearth ? ` · hearth: ${esc(f.hearth)}` : ""}</div></div></div>` : ""}
     ${f.plan ? `<div class="row"><div class="t"><div class="n">${esc(f.plan.title)}</div><div class="d">the path for the next session · <a href="#path" style="color:var(--gold);font-weight:600">open the Path</a></div></div></div>` : ""}
   </div>
-  ${day ? `<h2>Today</h2><div class="stats">${[["xp", "XP"], ["kills", "Kills"], ["turnedIn", "Quests"], ["deaths", "Deaths"]].filter(([k]) => day[k] != null).map(([k, l]) => `<div class="stat"><div class="v">${compact(day[k])}</div><div class="k">${l}</div></div>`).join("")}${day.seconds ? `<div class="stat"><div class="v">${hm(day.seconds)}</div><div class="k">Played</div></div>` : ""}</div>` : ""}
+  ${day ? `<h2>${isToday(day.day) ? "Today" : `Last played<span class="aside">${esc(shortDate(day.day))}</span>`}</h2><div class="stats">${[["xp", "XP"], ["kills", "Kills"], ["turnedIn", "Quests"], ["deaths", "Deaths"]].filter(([k]) => day[k] != null).map(([k, l]) => `<div class="stat"><div class="v">${compact(day[k])}</div><div class="k">${l}</div></div>`).join("")}${day.seconds ? `<div class="stat"><div class="v">${hm(day.seconds)}</div><div class="k">Played</div></div>` : ""}</div>` : ""}
   ${f.professions?.length ? `<h2>Professions</h2><div class="card">${f.professions.map(profHTML).join("")}</div>` : ""}`;
 }
 
+const SECONDARY = [["crit", "Critical strike"], ["haste", "Haste"], ["mastery", "Mastery"], ["versatility", "Versatility"]];
+function statsHTML(s) {
+  const main = ["agility", "strength", "intellect"].filter(k => s[k] != null).sort((a, b) => s[b] - s[a])[0];
+  const cells = [["Health", s.health], [main && main[0].toUpperCase() + main.slice(1), main && s[main]], ["Stamina", s.stamina], ["Armor", s.armor]].filter(([k, v]) => k && v != null);
+  const second = SECONDARY.filter(([k]) => s[k] != null);
+  if (!cells.length && !second.length) return "";
+  const top = Math.max(40, ...second.map(([k]) => s[k]));     // the bars compare with each other, on a 40% scale at least
+  return `<h2>Stats<a class="aside" href="#keys">all stats</a></h2><div class="card">
+    <div class="quad">${cells.map(([k, v]) => `<div><b>${compact(v)}</b><span>${k}</span></div>`).join("")}</div>
+    ${second.map(([k, l]) => `<div class="sbar"><span>${l}</span>${`<div class="bar s-${k}"><i style="width:${pctOf(s[k], top).toFixed(1)}%"></i></div>`}<b>${Number(s[k]).toFixed(1)}%</b></div>`).join("")}</div>`;
+}
+function gearHTML(d) {
+  const by = Object.fromEntries(d.model.gear.map(g => [g.slot, g]));
+  if (!d.model.gear.length) return "";
+  const levels = worn(d.model.gear).map(g => g.ilvl), low = Math.min(...levels), mixed = levels.length > 3 && low < Math.max(...levels);
+  const missing = ALL_SLOTS.filter(id => !by[id] && !["shirt", "tabard", "ranged", "offHand"].includes(id));
+  return `<h2>Gear${d.model.character.ilvl ? `<span class="aside">item level ${d.model.character.ilvl}</span>` : ""}</h2><div class="card gear">${ALL_SLOTS.filter(id => by[id]).map(id => {
+    const g = by[id], cosmetic = id === "shirt" || id === "tabard";
+    return `<a class="gslot q-${esc(g.quality)}" href="${esc(g.href)}" target="_blank" rel="noopener">${tileHTML("item", g.itemId, g.name)}<div class="t"><div class="n">${esc(g.name)}</div><div class="s">${SLOT_NAMES[id]}</div></div>${g.ilvl && !cosmetic ? `<span class="il ${mixed && g.ilvl === low ? "low" : ""}">${g.ilvl}</span>` : ""}</a>`;
+  }).join("")}${missing.length ? `<p class="small muted" style="padding-top:10px">Empty: ${missing.map(id => SLOT_NAMES[id]).join(", ")}</p>` : ""}</div>`;
+}
+
 function character(d) {
-  const m = d.model, c = m.character, s = m.stats || {}, f = m.forever;
-  const hero = d.hero || d.portrait;
-  const gearBySlot = Object.fromEntries(m.gear.map(g => [g.slot, g]));
-  const slot = id => {
-    const g = gearBySlot[id];
-    if (!g) return `<div class="slot"><span class="tile empty"></span><div class="t"><div class="n dim">${SLOT_NAMES[id]}</div></div></div>`;
-    return `<a class="slot q-${g.quality}" href="${esc(g.href)}" target="_blank" rel="noopener">${tileHTML("item", g.itemId, g.name)}<div class="t"><div class="n">${esc(g.name)}</div><div class="s">${SLOT_NAMES[id]}${g.ilvl ? ` · ${g.ilvl}` : ""}</div></div></a>`;
-  };
-  const art = d.cutout || hero;
-  const tiles = [["Level", c.level], ["Item level", c.ilvl], ["Gold", f?.money != null ? goldOf(f.money) : null], ["Mounts", c.mounts], ["Points", c.achievementPoints]].filter(([, v]) => v != null && v !== "");
+  const m = d.model, c = m.character, s = m.stats || {}, f = m.forever, p = m.progress;
+  const gold = f?.money ?? p?.money, got = p?.collections || {};
+  const extras = [["Mounts", c.mounts], ["Pets", got.pets], ["Toys", got.toys], ["Achievement points", c.achievementPoints], ["Played", c.played ? hm(c.played) : null]].filter(([, v]) => v);
   return `
-  ${stage(art, c.name)}
-  <div class="card rise">
-    <span class="badge-gold">${d.game === "forever" ? "WoW Forever" : esc(c.realm || "Retail")}</span>
-    <div class="hero-name" style="margin-top:10px">${esc(c.name)}</div>
-    <div class="hero-line">${esc(c.title ? c.title + " · " : "")}${esc(c.line)}</div>
-    <div class="hero-sub">${[d.game === "forever" ? c.realm : "", c.faction, c.guild ? `<${c.guild}>` : ""].filter(Boolean).map(esc).join(" · ")}</div>
-    <div class="stats" style="margin-top:14px">${tiles.slice(0, 3).map(([k, v]) => `<div class="stat"><div class="v">${esc(typeof v === "number" ? v.toLocaleString() : v)}</div><div class="k">${k}</div></div>`).join("")}</div>
-    <div class="pills">
-      ${c.hero ? `<span class="pill">${esc(c.hero)}</span>` : ""}
-      ${tiles.slice(3).map(([k, v]) => `<span class="pill"><b>${esc(Number(v).toLocaleString())}</b> ${k.toLowerCase()}</span>`).join("")}
-      <span class="pill">snapshot <b>${m.meta.takenAt ? ago(m.meta.takenAt * 1000) : "?"}</b></span>
-    </div>
-  </div>
+  ${heroHTML({ art: d.cutout, shot: d.backdrop, name: c.name, kicker: d.game === "forever" ? "WoW Forever" : `Midnight · ${c.realm}`, title: c.name,
+    line: `${c.title ? c.title + " · " : ""}${c.line}`, sub: [c.hero, c.faction, c.guild ? `<${c.guild}>` : ""].filter(Boolean).join(" · "),
+    facts: [["Level", c.level], ["Item level", c.ilvl], ["Gold", gold != null ? num(Math.floor(gold / 10000)) : null]] })}
   ${foreverBlock(f)}
-  ${Object.keys(s).length ? `<h2>Stats</h2>` : ""}
-  <div class="stats">${STAT_ORDER.filter(([k]) => s[k] != null).map(([k, label]) => `<div class="stat"><div class="v">${typeof s[k] === "number" ? (s[k] % 1 ? s[k].toFixed(1) : s[k].toLocaleString()) : esc(s[k])}</div><div class="k">${label}</div></div>`).join("")}</div>
-  <h2>Gear</h2>
-  <div class="card doll">
-    <div>${LEFT.map(slot).join("")}</div><div>${RIGHT.map(slot).join("")}</div>
-    <div class="weapons">${slot("mainHand")}${slot("offHand")}${gearBySlot.ranged ? slot("ranged") : ""}</div>
-  </div>
-  ${m.mog ? `<h2>Look</h2><div class="card"><div class="small muted">Mogshot code: paste into Mogshot or Transmogify for a cutout.</div><div class="code">${esc(m.mog.code)}</div><div class="actions"><button class="btn" data-copy="${esc(m.mog.code)}">Copy code</button></div></div>` : ""}`;
+  ${gearHTML(d)}
+  ${statsHTML(s)}
+  ${extras.length ? `<h2>Collected</h2><div class="stats">${extras.map(([k, v]) => `<div class="stat"><div class="v">${esc(typeof v === "number" ? v.toLocaleString() : v)}</div><div class="k">${k}</div></div>`).join("")}</div>` : ""}
+  ${m.mog ? `<h2>Look</h2><div class="card"><div class="small muted">Mogshot code: paste into Mogshot or Transmogify for a cutout.</div><div class="code">${esc(m.mog.code)}</div><div class="actions"><button class="btn" data-copy="${esc(m.mog.code)}">Copy code</button></div></div>` : ""}
+  <div class="asof">saved ${m.meta.takenAt ? ago(m.meta.takenAt * 1000) : "?"}</div>`;
 }
 
 function build(d) {
@@ -217,6 +306,7 @@ function build(d) {
   if (!t && d.game === "forever" && d.model.forever?.kitAt) return `<div class="empty-state"><div class="display">No talents came back</div><p>The add-on saved ${esc(d.name)}'s bars and gear, but the game answered with no talents.</p></div>`;
   if (!t && d.game === "forever") return foreverEmpty("Talents", "talents");
   if (!t) return `<div class="empty-state"><div class="display">No talents yet</div><p>Take a snapshot in game: /companion snap, then /companion save.</p></div>`;
+  if (d.game === "forever" && !t.nodes.length) return `<div class="empty-state"><div class="display">No talents yet</div><p>${esc(d.name)} is level ${esc(d.level)} with no talent points spent. They show here after the next save.</p></div>`;
   const groups = [["hero", t.hero ? `Hero: ${t.hero}` : "Hero talents"], ["spec", `${d.model.character.spec || "Spec"} talents`], ["class", `${d.model.character.class} talents`]];
   const loadouts = d.loadouts || [];
   const bySpec = {};
@@ -239,7 +329,7 @@ function build(d) {
     const nodes = t.nodes.filter(n => n.kind === kind);
     if (!nodes.length) return "";
     return `<h2>${esc(title)}</h2><div class="card">${nodes.map(n => `
-      <div class="row toggle">${tileHTML("spell", n.spellId, n.name)}<div class="t"><div class="n">${esc(n.name)} ${n.maxRank > 1 ? `<span class="rank">${n.rank}/${n.maxRank}</span>` : ""}</div><div class="d short">${esc((n.desc || "").split("\n")[0].slice(0, 90))}${(n.desc || "").length > 90 ? "…" : ""}</div><div class="d full">${esc(n.desc)}</div></div></div>`).join("")}</div>`;
+      <div class="row toggle">${tileHTML("spell", n.spellId, n.name)}<div class="t"><div class="n">${esc(n.name)} ${n.maxRank > 1 ? `<span class="rank">${n.rank}/${n.maxRank}</span>` : ""}</div><div class="d short">${esc((n.desc || "").split("\n")[0])}</div><div class="d full">${esc(n.desc)}</div></div></div>`).join("")}</div>`;
   }).join("")}`;
 }
 
@@ -269,7 +359,7 @@ function latestShot(m) {
 }
 
 function itemTip(g, id) {
-  if (!id) return `<div class="itip hint">Drag to turn him · tap a slot</div>`;
+  if (!id) return `<div class="itip hint">Drag to turn · tap a slot</div>`;
   if (!g) return `<div class="itip hint">Nothing in ${esc(SLOT_NAMES[id])}</div>`;
   const q = g.quality ? g.quality[0].toUpperCase() + g.quality.slice(1) : "";
   return `<a class="itip q-${esc(g.quality)}" href="${esc(g.href)}" target="_blank" rel="noopener">
@@ -309,7 +399,7 @@ function armory(d, shot) {
     const [l, pct] = label[k];
     return `<p class="arow"><span>${l}</span><b>${pct ? `${Number(s[k]).toFixed(1)}%` : Number(s[k]).toLocaleString()}</b></p>`;
   }).join("")}`).join("")}</section>` : ""}
-  ${m.meta?.takenAt ? `<div class="asof">as he stood ${ago(m.meta.takenAt * 1000)}${shot?.zone ? ` · backdrop: ${esc(shot.zone)}` : ""}</div>` : ""}`;
+  ${m.meta?.takenAt ? `<div class="asof">saved ${ago(m.meta.takenAt * 1000)}${shot?.zone ? ` · backdrop: ${esc(shot.zone)}` : ""}</div>` : ""}`;
 }
 
 function spellbook(m) {
@@ -396,7 +486,7 @@ function journal(d) {
   return `
   ${storyCard}
   <details class="card compose"><summary>Add a note for tonight's chapter</summary><textarea id="note" placeholder="What happened, what you'd remember…"></textarea><div class="actions"><button class="btn gold" id="savenote">Save note</button></div></details>
-  ${days.length ? `<h3 class="sub">The log</h3>` + days.map(day => `<div class="day"><h3>${esc(day.day)}</h3>${dayHTML(day)}</div>`).join("") : `<div class="empty-state"><p>The journal fills itself: levels, zones, bosses, deaths, mounts, your notes and what is said aloud around you.</p></div>`}`;
+  ${days.length ? `<h2>The log</h2>` + days.map(day => `<div class="day"><h3>${esc(day.day)}</h3>${dayHTML(day)}</div>`).join("") : `<div class="empty-state"><p>The journal fills itself: levels, zones, bosses, deaths, mounts, your notes and what is said aloud around you.</p></div>`}`;
 }
 
 // --- wiring -----------------------------------------------------------------------------------------------
@@ -449,7 +539,7 @@ function sheet(actionId, binding) {
   $("#sheet").hidden = false;
 }
 $("#sheet").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => { if (!NEEDS_PAIR) render(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
-refresh(true);
+if (NEEDS_PAIR) showPair(); else refresh(true);

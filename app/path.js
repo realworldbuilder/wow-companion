@@ -78,10 +78,12 @@ function whenShort(iso) {
   if (days < 1) return "yesterday";
   return days < 7 ? d.toLocaleDateString("en-US", { weekday: "long" }) : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+// "gains a new effect (#21, value 0); gains a new effect (#22, value 0); …" says one thing
+const tidyChange = t => String(t || "").replace(/(?:gains a new effect \(#\d+, value 0\)(?:; )?){3,}/g, m => `gains ${m.match(/gains/g).length} new effects, no values yet${m.endsWith("; ") ? "; " : ""}`);
 function spellChangeHTML(x) {
   return `<div class="row chg"><div class="t">
     <div class="n">${x.isNew ? `<span class="flag soon">new</span> ` : ""}${esc(x.name || "")}${x.ranks ? ` <span class="dim small">${x.ranks} ranks</span>` : ""}${x.tag ? ` <span class="flag ${x.tag === "set bonus" ? "" : "ready"}">${esc(x.tag)}</span>` : ""}</div>
-    <div class="d">${md(x.text)}</div></div></div>`;
+    <div class="d">${md(tidyChange(x.text))}</div></div></div>`;
 }
 function itemChangeHTML(x) {
   const q = (x.quality || "common").toLowerCase();
@@ -142,21 +144,12 @@ function changesHTML() {
 
 function pathHeader() {
   const p = pathState.payload, c = foreverCharacter(), el = $("#sync"), who = $("#who");
-  const list = p?.characters || [];
-  setMe(c?.name, c ? `Level ${c.level} ${c.class || ""} · WoW Forever` : "", c ? `/cutout/${encodeURIComponent(c.key)}.png` : null, list.length > 1);
-  who.onclick = null;
-  if (list.length > 1) {
-    who.onclick = () => {
-      const i = list.findIndex(x => x.key === c.key);
-      pathState.key = list[(i + 1) % list.length].key;
-      localStorage.setItem("companion.fkey", pathState.key);
-      renderPath(true);
-    };
-  }
+  setMe(c?.name, c ? whoLine(c) : "", state.list.find(x => x.key === c?.key)?.cutout, state.list.length > 1);
+  who.onclick = state.list.length > 1 ? pickSheet : null;
   if (c) document.documentElement.style.setProperty("--class", CLASS_COLORS[c.classFile] || "#ffd100");
   const s = p?.sync;
   el.className = "sync " + (pathState.offline ? "bad" : s?.macReachable === false ? "" : "ok");
-  $("#synctext").textContent = pathState.offline ? "saved copy" : c ? clock(c.savedAt * 1000) : "no save yet";
+  $("#synctext").textContent = pathState.offline ? "saved copy" : c ? ago(c.savedAt * 1000) : "no save yet";
   el.onclick = () => toast(pathState.offline ? "The mini is out of reach; this is the copy your phone kept." : s?.macReachable === false ? "MacBook asleep. This is the last save the mini copied." : "The game saves at logout and /reload.");
 }
 
@@ -219,14 +212,10 @@ function pathHTML() {
   const zones = c.zones || [], dungeons = c.dungeons || [];
   const d = c.day;
   return `
-  ${stage(`/cutout/${encodeURIComponent(c.key)}.png`, c.name, "small")}
-  <div class="card rise phead">
-    <span class="badge-live">Next session</span>
-    <h1>${esc(plan?.title || "No path written yet")}</h1>
-    <div class="meta-row">${plan ? `<span class="m"><b>${plan.done}</b> of ${plan.total} done</span>` : ""}<span class="m"><b>${num(toLevel)}</b> xp to ${c.level + 1}</span>${c.zone ? `<span class="m">${esc(c.zone)}</span>` : ""}</div>
-    ${plan?.summary ? `<p class="lede">${esc(plan.summary)}</p>` : ""}
-    <div class="pstatus">${status ? `<div>${status}</div>` : ""}<div class="dim">${live}</div></div>
-  </div>
+  ${heroHTML({ art: state.list.find(x => x.key === c.key)?.cutout, shot: state.list.find(x => x.key === c.key)?.backdrop, name: c.name, cls: "session", live: true,
+    kicker: "Next session", title: plan?.title || "No path written yet", line: [c.zone, plan ? `${plan.done} of ${plan.total} done` : ""].filter(Boolean).join(" · ") })}
+  ${plan?.summary ? `<p class="lede">${esc(plan.summary)}</p>` : ""}
+  <div class="pstatus">${status ? `<div>${status}</div>` : ""}<div class="dim">${live}</div></div>
 
   <div class="card xp">
     <div class="xprow"><span>Level ${c.level}</span><span class="muted">${pct}%</span><span>${c.level + 1}</span></div>
@@ -285,7 +274,7 @@ function renderPath(top) {
   if (!top && html === pathState.shown) return;
   // keep what the reader opened or closed across a refresh
   const open = [...v.querySelectorAll("details.pstep, details.pmore, details.chgfold")].map(d => d.open);
-  const y = window.scrollY;
+  const y = $("#scroll").scrollTop;
   pathState.shown = html;
   v.innerHTML = html;
   if (!top && open.length) v.querySelectorAll("details.pstep, details.pmore, details.chgfold").forEach((d, i) => { if (open[i] != null) d.open = open[i]; });
@@ -302,5 +291,5 @@ function renderPath(top) {
     } catch { toast("Mini unreachable"); }
     await loadForever(); renderPath(false);
   });
-  window.scrollTo(0, top ? 0 : y);
+  $("#scroll").scrollTop = top ? 0 : y;
 }

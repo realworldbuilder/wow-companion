@@ -15,7 +15,7 @@ const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollb
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   let targets;
-  for (let i = 0; i < 200 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(100); } }
+  for (let i = 0; i < 900 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(100); } }
   const page = targets.find(t => t.type === "page");
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
@@ -33,6 +33,8 @@ try {
     await call("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(process.env.SHOOT_SCROLL_TO)})?.scrollIntoView({ block: "start" })` });
     await sleep(800);
   }
+  // SHOOT_EVAL=<js>: run it on the page first (open a sheet, a story)
+  if (process.env.SHOOT_EVAL) { const r = await call("Runtime.evaluate", { expression: process.env.SHOOT_EVAL, awaitPromise: true, returnByValue: true }); console.log(JSON.stringify(r.result.exceptionDetails || r.result.result?.value)); await sleep(1200); }
   const shot = await call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
   fs.writeFileSync(out, Buffer.from(shot.result.data, "base64"));
   const w = await call("Runtime.evaluate", { expression: "document.documentElement.scrollWidth + 'x' + document.documentElement.scrollHeight", returnByValue: true });
