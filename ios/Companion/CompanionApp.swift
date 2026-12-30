@@ -42,7 +42,11 @@ struct Root: View {
     @State private var pairing = Server.needsPairing
     @State private var source = 0                  // goes up when the characters come from somewhere else: the web tabs start afresh
 
+    #if DEBUG
+    @State private var tab = UserDefaults.standard.string(forKey: "tab") ?? "path"   // -tab build: ios/screens.sh
+    #else
     @State private var tab = "path"
+    #endif
     private var retail: Bool { (detail?.game ?? "forever") != "forever" }   // the first tab: Path on Forever, Week on retail
 
     var body: some View {
@@ -288,6 +292,7 @@ struct Problem: View {
 struct WebTab: UIViewRepresentable {
     let hash: String
     let key: String?
+    var top: CGFloat = 0                      // the status bar's height
     var picked: (String) -> Void = { _ in }   // a character chosen on the page: every tab follows
     var asked: () -> Void = {}                // the page's connection pill: the app's own Settings answer it (app/pair.js)
     var signedOut: () -> Void = {}            // the page found no connection: look again
@@ -310,18 +315,23 @@ struct WebTab: UIViewRepresentable {
         let v = WKWebView(frame: .zero, configuration: config)
         v.isOpaque = false
         v.backgroundColor = UIColor(red: 11 / 255, green: 8 / 255, blue: 20 / 255, alpha: 1)
-        v.scrollView.contentInsetAdjustmentBehavior = .always
+        // The page fills the view from the very top of the screen and pads its own bar (--safe-top in app.css). Any other
+        // setting adds the status bar's height a second time and lets the whole page sit too low or move.
+        v.scrollView.contentInsetAdjustmentBehavior = .never
         v.scrollView.bounces = false                  // the page is a fixed frame with its own scroller; it refreshes itself
         v.scrollView.isScrollEnabled = false
         v.navigationDelegate = context.coordinator
         v.uiDelegate = context.coordinator
         context.coordinator.loaded = url
         context.coordinator.tab = self
+        context.coordinator.hold(v)
+        context.coordinator.setTop(top, in: v)
         Self.open(url, in: v)
         return v
     }
     func updateUIView(_ v: WKWebView, context: Context) {
         context.coordinator.tab = self
+        context.coordinator.setTop(top, in: v)
         if context.coordinator.loaded != url {   // another character, or another server address
             context.coordinator.loaded = url
             Self.open(url, in: v)
@@ -350,6 +360,26 @@ struct WebTab: UIViewRepresentable {
     final class Coord: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         var loaded: URL?
         var tab: WebTab?
+        private var top: CGFloat?
+        private var watching: [NSObjectProtocol] = []
+
+        /// The status bar's height, for this page and every page loaded after it.
+        func setTop(_ t: CGFloat, in v: WKWebView) {
+            guard t != top else { return }
+            top = t
+            let js = "document.documentElement.style.setProperty('--safe-top', '\(Double(t))px')"
+            let c = v.configuration.userContentController
+            c.removeAllUserScripts()
+            c.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            v.evaluateJavaScript(js, completionHandler: nil)
+        }
+        /// Typing pushes the page up to show the field, and iOS can leave it there: put it back when the keyboard goes.
+        func hold(_ v: WKWebView) {
+            watching.append(NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main) { [weak v] _ in
+                v?.scrollView.setContentOffset(.zero, animated: false)
+            })
+        }
+        deinit { watching.forEach(NotificationCenter.default.removeObserver) }
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let key = message.body as? String, let tab else { return }
@@ -383,8 +413,10 @@ struct WebTab: UIViewRepresentable {
 }
 
 extension WebTab {
+    private func below(_ statusBar: CGFloat) -> WebTab { var page = self; page.top = statusBar; return page }
     func webTab() -> some View {
-        self.ignoresSafeArea(edges: .top).background(Color.night.ignoresSafeArea())
+        GeometryReader { g in below(g.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
+        .background(Color.night.ignoresSafeArea())
     }
 }
 
