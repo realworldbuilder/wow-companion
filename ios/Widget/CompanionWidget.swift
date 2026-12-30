@@ -66,9 +66,13 @@ struct Provider: AppIntentTimelineProvider {
     }
 
     func entry(_ c: PickCharacter, _ context: Context) async -> E {
+        Cache.tidy(all: Server.needsPairing)
         do {
             let s = try await Snap.load(c.character?.id)
             return E(date: .now, snap: s, stale: false)
+        } catch let e as NSError where e.domain == "Companion" && e.code == 401 {   // disconnected, or deleted online
+            Cache.tidy(all: true)
+            return E(date: .now, snap: nil, stale: true)
         } catch {
             return E(date: .now, snap: Cache.read(c.character?.id), stale: true)
         }

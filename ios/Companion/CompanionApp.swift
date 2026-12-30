@@ -15,6 +15,7 @@ struct CompanionApp: App {
         UITabBar.appearance().standardAppearance = tab
         UITabBar.appearance().scrollEdgeAppearance = tab
         UITabBar.appearance().unselectedItemTintColor = UIColor(red: 137 / 255, green: 129 / 255, blue: 159 / 255, alpha: 1)
+        if Vault.read("host") == nil, !Server.ownHost.isEmpty { Server.ownHost = Server.ownHost }   // typed before widgets could read it
     }
 }
 
@@ -27,18 +28,42 @@ struct Root: View {
     @State private var error: String?
     @State private var loading = false
     @State private var settings = false
+    @State private var afterSettings: (() -> Void)?   // what Settings asked for, once its sheet is gone: iOS can drop a screen opened over a closing one
     @State private var pairing = Server.needsPairing
+    @State private var source = 0                  // goes up when the characters come from somewhere else: the web tabs start afresh
 
     @State private var tab = "path"
     private var retail: Bool { (detail?.game ?? "forever") != "forever" }   // the first tab: Path on Forever, Week on retail
 
     var body: some View {
+        Group {
+            if pairing && Server.needsPairing { Sky().ignoresSafeArea() } else { tabs.id(source) }
+        }
+        .sheet(isPresented: $settings, onDismiss: { let next = afterSettings; afterSettings = nil; next?() }) {
+            Settings(pair: { openPairing() }) { afterSettings = { connected() } }
+        }
+        .fullScreenCover(isPresented: $pairing) { Pair(canClose: !Server.needsPairing) { pairing = false; connected() } }
+        .task {
+            #if DEBUG
+            await WidgetShots.run()
+            #endif
+            await load()
+        }
+        .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
+    }
+
+    private func web(_ hash: String) -> some View {
+        WebTab(hash: hash, key: detail?.key, picked: pick, asked: { settings = true }, signedOut: { Task { await load() } }).webTab()
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
-            WebTab(hash: "path", key: detail?.key, picked: pick).webTab().tabItem { Label(retail ? "Week" : "Path", systemImage: retail ? "calendar" : "point.topleft.down.to.point.bottomright.curvepath") }.tag("path")
+            web("path").tabItem { Label(retail ? "Week" : "Path", systemImage: retail ? "calendar" : "point.topleft.down.to.point.bottomright.curvepath") }.tag("path")
 
             VStack(spacing: 0) {
                 header
                 ScrollView {
+                    if Pairing.isDemo { demoNote }
                     if let detail { CharacterPage(d: detail, picture: picture) }
                     else if let error { Problem(text: error, retry: { Task { await load() } }) }
                     else { ProgressView().padding(.top, 160) }
@@ -49,22 +74,13 @@ struct Root: View {
             .tabItem { Label("Character", systemImage: "person.crop.square") }
             .tag("character")
 
-            WebTab(hash: "build", key: detail?.key, picked: pick).webTab().tabItem { Label("Build", systemImage: "square.stack.3d.up") }.tag("build")
-            WebTab(hash: "keys", key: detail?.key, picked: pick).webTab().tabItem { Label("Armory", systemImage: "shield.lefthalf.filled") }.tag("keys")
+            web("build").tabItem { Label("Build", systemImage: "square.stack.3d.up") }.tag("build")
+            web("keys").tabItem { Label("Armory", systemImage: "shield.lefthalf.filled") }.tag("keys")
             if let g = detail?.game, g != "forever" {
-                WebTab(hash: "guide", key: detail?.key, picked: pick).webTab().tabItem { Label("Guide", systemImage: "book.closed") }.tag("guide")
+                web("guide").tabItem { Label("Guide", systemImage: "book.closed") }.tag("guide")
             }
-            WebTab(hash: "journal", key: detail?.key, picked: pick).webTab().tabItem { Label("Journal", systemImage: "text.book.closed") }.tag("journal")
+            web("journal").tabItem { Label("Journal", systemImage: "text.book.closed") }.tag("journal")
         }
-        .sheet(isPresented: $settings) { Settings(pair: { settings = false; pairing = true }) { connected() } }
-        .fullScreenCover(isPresented: $pairing) { Pair(canClose: !Server.needsPairing) { pairing = false; connected() } }
-        .task {
-            #if DEBUG
-            await WidgetShots.run()
-            #endif
-            await load()
-        }
-        .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
     }
 
     /// The same bar as the web tabs' (.top in app.css): 56 points, face, line, name. The gear sits where they show the save time.
@@ -97,6 +113,17 @@ struct Root: View {
         .overlay(alignment: .bottom) { Color.line.frame(height: 1) }
         .dynamicTypeSize(.large)
     }
+    private var demoNote: some View {
+        Button { pairing = true } label: {
+            HStack(spacing: 8) {
+                Text("This is a demo character.").foregroundStyle(Color.muted)
+                Text("Connect yours").bold().foregroundStyle(Color.gold)
+            }
+            .font(.footnote).frame(maxWidth: .infinity, minHeight: 44)
+            .background(Capsule().fill(Color.surface)).overlay(Capsule().stroke(Color.line2))
+        }
+        .padding(.horizontal, 16).padding(.top, 12)
+    }
     private var line: String {
         guard let d = detail else { return "WoW Companion" }
         let what = "Level \(d.level.map(String.init) ?? "?") \(list.first { $0.key == d.key }?.class ?? "")".trimmingCharacters(in: .whitespaces)
@@ -114,7 +141,20 @@ struct Root: View {
         list = []; detail = nil; picture = nil; error = nil; chosen = ""
         pairing = Server.needsPairing
         WidgetCenter.shared.reloadAllTimelines()
-        Task { await load() }
+        Task {
+            await WebTab.forget()
+            source += 1
+            await load()
+        }
+    }
+
+    private func openPairing() {
+        if settings { afterSettings = { pairing = true }; settings = false } else { pairing = true }
+    }
+
+    private static func unreachable(_ error: Error) -> String {
+        if Pairing.token != nil { return "Can't reach WoW Companion.\n\(error.localizedDescription)\n\nCheck this phone's internet connection, then try again." }
+        return "Can't reach your computer at \(Server.host).\n\(error.localizedDescription)\n\nIt has to be on, running WoW Companion, and on the same network as this phone (or the same VPN). The address is in Settings."
     }
 
     func load() async {
@@ -135,9 +175,9 @@ struct Root: View {
             WidgetCenter.shared.reloadAllTimelines()
         } catch let e as NSError where e.domain == "Companion" && e.code == 401 && Pairing.token != nil {
             Pairing.token = nil                       // the account was deleted, or this phone was disconnected elsewhere
-            if Server.needsPairing { pairing = true } else { self.error = "This phone was disconnected. Connect it again in Settings." }
+            if Server.needsPairing { openPairing() } else { self.error = "This phone was disconnected. Connect it again in Settings." }
         } catch {
-            if detail == nil { self.error = "Can't reach \(Server.host).\n\(error.localizedDescription)\n\nIs Tailscale on, and the companion running on your computer?" }
+            if detail == nil { self.error = Self.unreachable(error) }
         }
     }
 }
@@ -197,6 +237,8 @@ struct WebTab: UIViewRepresentable {
     let hash: String
     let key: String?
     var picked: (String) -> Void = { _ in }   // a character chosen on the page: every tab follows
+    var asked: () -> Void = {}                // the page's connection pill: the app's own Settings answer it (app/pair.js)
+    var signedOut: () -> Void = {}            // the page found no connection: look again
 
     // One section of the companion web app, its own tab bar hidden (?app=1): the native bar is the only one.
     var url: URL { url(for: key) }
@@ -212,6 +254,7 @@ struct WebTab: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.userContentController.add(context.coordinator, name: "character")
         config.userContentController.addScriptMessageHandler(ShareBridge(), contentWorld: .page, name: "share")
+        config.userContentController.add(context.coordinator, name: "connection")
         let v = WKWebView(frame: .zero, configuration: config)
         v.isOpaque = false
         v.backgroundColor = UIColor(red: 11 / 255, green: 8 / 255, blue: 20 / 255, alpha: 1)
@@ -244,6 +287,12 @@ struct WebTab: UIViewRepresentable {
         store.setCookie(cookie) { v.load(URLRequest(url: url)) }
     }
 
+    /// Cookies, saved pages and pictures from the last source.
+    static func forget() async {
+        URLCache.shared.removeAllCachedResponses()
+        await WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+    }
+
     /// Links that leave the companion (Wowhead items, full patch reports, target=_blank) open in Safari; a web view
     /// without these delegates drops them silently.
     final class Coord: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
@@ -252,6 +301,7 @@ struct WebTab: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let key = message.body as? String, let tab else { return }
+            if message.name == "connection" { return key == "settings" ? tab.asked() : tab.signedOut() }
             loaded = tab.url(for: key)   // this page has already switched itself
             tab.picked(key)
         }
@@ -288,13 +338,20 @@ extension WebTab {
 
 // MARK: - Settings
 
+enum Links {
+    static let privacy = URL(string: "https://realworldbuilder.github.io/wow-companion/privacy.html")!
+    static let site = URL(string: "https://realworldbuilder.github.io/wow-companion/")!
+    static let help = URL(string: "https://github.com/realworldbuilder/wow-companion/issues")!
+    static let notice = "Made by a player. Not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc."
+}
+
 struct Settings: View {
-    @AppStorage(Server.hostKey) private var host = ""
     @Environment(\.dismiss) private var dismiss
     let pair: () -> Void
     let done: () -> Void
     @State private var paired = Pairing.token != nil
     @State private var sure = false
+    @State private var busy = false
     @State private var problem: String?
     var body: some View {
         NavigationStack {
@@ -302,32 +359,59 @@ struct Settings: View {
                 if !Server.hub.isEmpty {
                     Section {
                         if paired {
-                            Button(Pairing.isDemo ? "Leave the demo" : "Disconnect this phone") { Task { await Pairing.leave(); dismiss(); done() } }
+                            if Pairing.isDemo { Button("Connect my character") { pair() } }
+                            Button(Pairing.isDemo ? "Leave the demo" : "Disconnect this phone") { Task { busy = true; await Pairing.leave(); dismiss(); done() } }
                             if !Pairing.isDemo { Button("Delete everything stored online", role: .destructive) { sure = true } }
                         } else { Button("Connect with a code") { pair() } }
-                    } header: { Text("Away from home") } footer: {
-                        Text(problem ?? (paired ? "Your computer sends your characters after each /reload or logout." : "Use a code from your computer to see your characters from anywhere."))
+                    } header: { Text("Connection") } footer: {
+                        if let problem { Text(problem).foregroundStyle(Color.ember) }
+                        else { Text(!paired ? "Use a code from your computer to see your characters from anywhere." : Pairing.isDemo ? "You are looking at a demo character." : "Your computer sends your characters after each /reload or logout.") }
                     }
+                    .disabled(busy)
                     .confirmationDialog("Delete everything stored online?", isPresented: $sure, titleVisibility: .visible) {
                         Button("Delete everything", role: .destructive) {
-                            Task { do { try await Pairing.eraseAll(); dismiss(); done() } catch { problem = error.localizedDescription } }
+                            Task {
+                                busy = true; problem = nil
+                                do { try await Pairing.eraseAll(); dismiss(); done() } catch { problem = "Could not delete it. \(error.localizedDescription)" }
+                                busy = false
+                            }
                         }
                     } message: { Text("Your characters stay on your computer. Every phone is disconnected.") }
                 }
                 if !paired { Section {
-                    TextField(Bundle.main.object(forInfoDictionaryKey: "CompanionHost") as? String ?? "100.x.y.z:4210", text: $host)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                } header: { Text("Companion computer") } footer: {
-                    Text("Address and port of the computer running WoW Companion. Leave empty for the built-in one. Widgets always use the built-in address.")
-                } }
+                    NavigationLink("Your computer's address") { OwnComputer { dismiss(); done() } }
+                } footer: { Text("For running WoW Companion on your own network, with nothing stored online.") } }
                 Section {
                     Text("Long-press the Home Screen → Edit → Add Widget → Companion. Lock Screen and StandBy work too. Widgets refresh about every 15 minutes, and whenever you open this app.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } header: { Text("Widgets") }
+                Section {
+                    Link("Privacy", destination: Links.privacy)
+                    Link("Help and questions", destination: Links.help)
+                } header: { Text("About") } footer: { Text(Links.notice) }
             }
             .navigationTitle("Settings")
-            .toolbar { Button("Done") { dismiss(); done() } }
+            .toolbar { Button("Done") { dismiss() } }
         }
+    }
+}
+
+/// The self-hosted way: the address of the computer running WoW Companion.
+struct OwnComputer: View {
+    let done: () -> Void
+    @State private var host = Server.ownHost
+    var body: some View {
+        Form {
+            Section {
+                TextField(Server.builtIn.isEmpty ? "192.168.1.20:4210" : Server.builtIn, text: $host)
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel("Address")
+            } footer: {
+                Text("Start WoW Companion on the computer you play on. It prints this address. Your phone has to be on the same network, or the same VPN.\(Server.builtIn.isEmpty ? "" : " Leave it empty for the one built in.")")
+            }
+            Button("Save") { Server.ownHost = host; done() }
+                .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty && Server.builtIn.isEmpty && Server.ownHost.isEmpty)
+        }
+        .navigationTitle("Your computer").navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -340,12 +424,14 @@ struct Pair: View {
     @State private var code = ""
     @State private var problem: String?
     @State private var busy = false
+    @State private var own = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if canClose { HStack { Spacer(); Button("Close") { dismiss() } } }
                 Text("Connect your character").font(.custom("Cinzel", size: 32, relativeTo: .largeTitle).bold()).padding(.top, 40)
-                Text("On the computer you play on, start WoW Companion and connect a phone. Type the code it shows.").foregroundStyle(Color.muted)
+                Text("Look around with a demo character, or type the code from the computer you play on. This command shows one:").foregroundStyle(Color.muted)
+                Text("npx github:realworldbuilder/wow-companion connect").font(.system(.footnote, design: .monospaced)).foregroundStyle(Color.goldHi).textSelection(.enabled)
                 TextField("ABCD-2345", text: $code)
                     .font(.system(.largeTitle, design: .rounded).bold()).multilineTextAlignment(.center)
                     .textInputAutocapitalization(.characters).autocorrectionDisabled().accessibilityLabel("Code")
@@ -361,10 +447,20 @@ struct Pair: View {
                     .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(busy || code.count != 9)
                 Button { claim("DEMO") } label: { Text("Look around first").frame(maxWidth: .infinity).padding(.vertical, 8) }
                     .buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(busy)
+                Text("Connecting stores a copy of your characters online so this phone can read them. You can delete it in Settings.").font(.footnote).foregroundStyle(Color.muted)
+                VStack(alignment: .leading, spacing: 0) {
+                    Button("Use my own computer's address instead") { own = true }.frame(minHeight: 44)
+                    Link("How to set up your computer", destination: Links.site).frame(minHeight: 44)
+                    Link("Privacy", destination: Links.privacy).frame(minHeight: 44)
+                }.font(.footnote)
+                Text(Links.notice).font(.caption2).foregroundStyle(Color.muted)
             }
             .padding(24)
         }
         .background(Sky().ignoresSafeArea())
+        .sheet(isPresented: $own) {
+            NavigationStack { OwnComputer { own = false; Pairing.token = nil; done() }.toolbar { Button("Cancel") { own = false } } }
+        }
     }
     func claim(_ c: String) {
         busy = true; problem = nil

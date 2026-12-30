@@ -8,7 +8,10 @@ const hubCall = async (method, path, body) => {
   if (!r.ok) throw new Error(out.error || "Could not reach the server.");
   return out;
 };
+// In the iPhone app its own screens do this: they hold the connection for every tab and the widgets. True when it took over.
+const native = msg => { try { window.webkit.messageHandlers.connection.postMessage(msg); return true; } catch { return false; } };
 function showPair() {
+  native("signed-out");
   document.documentElement.classList.add("pairing");
   $("#view").innerHTML = `<form class="pair" id="pair"><h1>Connect your character</h1>
     <p>On the computer you play on, run <b>wow-companion connect</b>, then type the code it shows.</p>
@@ -23,6 +26,7 @@ function showPair() {
 }
 // the pill at the top right: what is connected, and the way out
 function cloudSheet() {
+  if (native("settings")) return;
   const demo = window.COMPANION.demo;
   $("#sheetcard").innerHTML = `<h2 class="sheet-title">${demo ? "Demo character" : "This phone is connected"}</h2>
     <p class="muted">${demo ? "Connect your own computer to see your characters." : "Your computer sends your characters here after each /reload or logout."}</p>

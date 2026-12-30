@@ -27,7 +27,7 @@ function iconUrl(kind, id) { return id ? `icon/${kind}/${id}.png` : null; }
 function tileHTML(kind, id, letter, cls = "") {
   const url = iconUrl(kind, id);
   const fallback = `<span class="letter">${esc((letter || "?").slice(0, 1))}</span>`;
-  return `<span class="tile ${cls}">${url ? `<img src="${url}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:${JSON.stringify((letter || "?").slice(0, 1))}}))">` : fallback}</span>`;
+  return `<span class="tile ${cls}">${url ? `<img src="${url}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:${esc(JSON.stringify((letter || "?").slice(0, 1)))}}))">` : fallback}</span>`;
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); toast("Copied"); return; } catch { /* http or no gesture */ }
@@ -107,6 +107,7 @@ function renderSync() {
   el.className = "sync " + (!s.macReachable ? "bad" : old ? "old" : "ok");
   const taken = chosen()?.takenAt;
   $("#synctext").textContent = s.macReachable ? ago(taken ? taken * 1000 : s.syncedAt) : (s.mode === "ssh" ? "game Mac away" : "no game folder");
+  if (window.COMPANION?.demo || window.COMPANION_DEMO) { el.className = "sync ok"; $("#synctext").textContent = "demo"; }
   el.title = s.lastError || s.hint;
   el.onclick = () => CLOUD ? cloudSheet() : toast(s.hint);
 }
