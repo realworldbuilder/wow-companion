@@ -7,7 +7,7 @@
 ## OptionalDeps: Companion
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm
 ## X-License: MIT
-## X-Website: https://realworldbuilder.github.io/wow-companion/
+## X-Website: https://realworldbuilder.github.io/altstar/
 ## Category: Data Export
 
 Core.lua

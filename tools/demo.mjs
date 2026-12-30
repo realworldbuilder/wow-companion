@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The site's live demo: the real app over a real snapshot (test/fixtures/Companion.lua), frozen into static files.
 // Starts the server on a spare port in local mode, saves every page, API answer, icon and portrait the app asks for,
-// and rewrites absolute paths to relative so it works under realworldbuilder.github.io/wow-companion/demo/.
+// and rewrites absolute paths to relative so it works under realworldbuilder.github.io/altstar/demo/.
 //   node tools/demo.mjs [out=site/demo]
 import { spawn } from "node:child_process";
 import fs from "node:fs";

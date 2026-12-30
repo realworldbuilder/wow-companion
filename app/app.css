@@ -22,6 +22,8 @@
   --body: -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
   --prose: "New York", ui-serif, Georgia, "Times New Roman", serif;
   --tabs: 62px;
+  /* the status bar's height. The iPhone app measures it itself and sets it here (WebTab in CompanionApp.swift) */
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 html { background: var(--bg); color-scheme: dark; }
 body {
@@ -53,8 +55,8 @@ a.aside { color: var(--gold); padding: 14px 0 14px 14px; margin-block: -14px; }
 
 /* --- header: who you are looking at, and how fresh it is ----------------------------------------------------- */
 .top {
-  flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; height: calc(env(safe-area-inset-top) + 56px);
-  padding: env(safe-area-inset-top) 16px 0; background: var(--bg); border-bottom: 1px solid var(--line); touch-action: none;
+  flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; height: calc(var(--safe-top) + 56px);
+  padding: var(--safe-top) 16px 0; background: var(--bg); border-bottom: 1px solid var(--line); touch-action: none;
 }
 .scroll { flex: 1 1 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .me { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; text-align: left; margin-right: auto; }
@@ -226,7 +228,8 @@ a.aside { color: var(--gold); padding: 14px 0 14px 14px; margin-block: -14px; }
 .learned { color: var(--good); } .next { color: var(--gold); } .later { color: var(--dim); }
 
 /* --- Journal -------------------------------------------------------------------------------------------------- */
-.compose textarea { width: 100%; min-height: 80px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 14px; color: var(--text); padding: 11px; font: 15px/1.5 var(--prose); resize: vertical; }
+.compose textarea { width: 100%; min-height: 80px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 14px; color: var(--text); padding: 11px; font: 16px/1.5 var(--prose); resize: vertical; }
+.compose textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }   /* 16px above: iPhone zooms the page into smaller fields */
 .chapter { font: 16px/1.65 var(--prose); white-space: pre-line; color: var(--text); margin-top: 8px; }
 .chapter.empty { color: var(--muted); font-style: italic; }
 .chapter p { margin: 0 0 13px; white-space: normal; } .chapter p:last-child { margin-bottom: 0; }
@@ -498,7 +501,7 @@ a.chgcard:active { background: var(--surface-2); }
 .st img { pointer-events: none; }
 .st-bg { position: absolute; inset: 0; z-index: -3; background: radial-gradient(70% 45% at 50% 36%, rgba(143, 92, 255, .45), transparent 75%); }
 .st-bg img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px) saturate(1.25) brightness(.6); transform: scale(2.1); }
-.st-top { position: relative; z-index: 2; flex: none; padding: calc(env(safe-area-inset-top) + 10px) 14px 8px; }
+.st-top { position: relative; z-index: 2; flex: none; padding: calc(var(--safe-top) + 10px) 14px 8px; }
 .has-shot .st-top { background: linear-gradient(180deg, rgba(11, 8, 20, .92), rgba(11, 8, 20, .72) 70%, transparent); }
 .st-bars { display: flex; gap: 4px; } .st-bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .3); overflow: hidden; } .st-bars b { display: block; height: 100%; background: #fff; }
 .st-head { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
@@ -523,7 +526,7 @@ a.chgcard:active { background: var(--surface-2); }
 
 /* the hosted app: the pairing page, and nothing that only the computer can do */
 .pairing .tabs, .pairing .top, .pairing .cast { display: none; } .pair .btn { min-height: 48px; }
-.pair { display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top) + 36px) 4px calc(env(safe-area-inset-bottom) + 12px); } .pair p { color: var(--muted); }
+.pair { display: flex; flex-direction: column; gap: 12px; padding: calc(var(--safe-top) + 36px) 4px calc(env(safe-area-inset-bottom) + 12px); } .pair p { color: var(--muted); }
 .brand { margin-bottom: 22px; text-align: center; } .brand h1 { font-size: 36px; } .brand p { margin-top: 4px; font: italic 17px var(--prose); }
 .pair h2 { margin: 0; } .pair .code { margin: 0; padding: 12px 14px; font-size: 13px; color: var(--gold-hi); background: var(--surface); border: 1px solid var(--line); }
 .pair label { margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }

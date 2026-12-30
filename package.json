@@ -12,8 +12,8 @@
   },
   "engines": { "node": ">=20" },
   "keywords": ["world-of-warcraft", "wow", "addon", "mcp", "claude", "companion-app"],
-  "repository": { "type": "git", "url": "git+https://github.com/realworldbuilder/wow-companion.git" },
-  "homepage": "https://realworldbuilder.github.io/wow-companion/",
+  "repository": { "type": "git", "url": "git+https://github.com/realworldbuilder/altstar.git" },
+  "homepage": "https://realworldbuilder.github.io/altstar/",
   "license": "MIT",
   "author": "William Hussey"
 }

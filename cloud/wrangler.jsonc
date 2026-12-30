@@ -1,6 +1,6 @@
 {
   // The hosted altstar. `node cloud/build.mjs` fills public/ first; README.md has the one-time setup.
-  "name": "wow-companion",
+  "name": "altstar",
   "main": "worker.mjs",
   "compatibility_date": "2026-10-20",
   "workers_dev": true,

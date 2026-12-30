@@ -7,7 +7,7 @@
 <meta name="description" content="A free, open source WoW addon. Your talents, every keybind, gear, a spec guide wired to your own keys and a journal of your nights, on your phone and readable by Claude, ChatGPT, Codex and Gemini over MCP.">
 <meta property="og:title" content="altstar">
 <meta property="og:description" content="Your World of Warcraft character on your phone and in your AI. Free addon, open source.">
-<meta property="og:image" content="https://realworldbuilder.github.io/wow-companion/img/og.png">
+<meta property="og:image" content="https://realworldbuilder.github.io/altstar/img/og.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="demo/apple-touch-icon.png">
@@ -143,7 +143,7 @@ footer a { color: var(--muted); }
 <a class="skip" href="#main">Skip to content</a>
 <nav class="island" aria-label="Main">
   <a class="brand" href="#top"><img src="demo/apple-touch-icon.png" alt="">altstar</a>
-  <div class="links"><a href="#features">Features</a><a href="#ai">AI</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/realworldbuilder/wow-companion">GitHub</a></div>
+  <div class="links"><a href="#features">Features</a><a href="#ai">AI</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="https://github.com/realworldbuilder/altstar">GitHub</a></div>
   <a class="btn primary small" href="#install">Install free</a>
 </nav>
 
@@ -208,14 +208,14 @@ footer a { color: var(--muted); }
       </div>
       <div class="reveal">
         <p style="color:var(--muted);margin-bottom:12px">Claude Code, one line:</p>
-        <div class="copy"><pre><code>claude mcp add wow -- npx -y github:realworldbuilder/wow-companion mcp</code></pre><button type="button">Copy</button></div>
+        <div class="copy"><pre><code>claude mcp add wow -- npx -y github:realworldbuilder/altstar mcp</code></pre><button type="button">Copy</button></div>
         <p style="color:var(--muted);margin:24px 0 12px">Claude Desktop, Cursor and anything else that speaks MCP:</p>
         <div class="copy"><pre><code>{ "mcpServers": { "wow": {
   "command": "npx",
-  "args": ["-y", "github:realworldbuilder/wow-companion", "mcp"]
+  "args": ["-y", "github:realworldbuilder/altstar", "mcp"]
 } } }</code></pre><button type="button">Copy</button></div>
         <p style="color:var(--muted);margin:24px 0 12px">Or paste JSON into any chat:</p>
-        <div class="copy"><pre><code>npx github:realworldbuilder/wow-companion export --only talents,keybinds</code></pre><button type="button">Copy</button></div>
+        <div class="copy"><pre><code>npx github:realworldbuilder/altstar export --only talents,keybinds</code></pre><button type="button">Copy</button></div>
       </div>
     </div>
   </section>
@@ -227,12 +227,12 @@ footer a { color: var(--muted); }
     </div>
     <div class="steps">
       <div class="step reveal"><div><h3>Add the addon</h3>
-        <p>Download <a href="https://github.com/realworldbuilder/wow-companion/releases/latest">the latest altstar zip</a> and unzip it into <code>World of Warcraft/_retail_/Interface/AddOns</code>. Already have Node? <code>npx github:realworldbuilder/wow-companion install-addon</code> does it for you.</p></div></div>
+        <p>Download <a href="https://github.com/realworldbuilder/altstar/releases/latest">the latest altstar zip</a> and unzip it into <code>World of Warcraft/_retail_/Interface/AddOns</code>. Already have Node? <code>npx github:realworldbuilder/altstar install-addon</code> does it for you.</p></div></div>
       <div class="step reveal"><div><h3>Save once in game</h3>
         <p>Log in and type <code>/altstar save</code>. The addon snapshots your character on login, level ups and every talent, gear or keybind change; saving writes it to disk.</p></div></div>
       <div class="step reveal"><div><h3>Open it on your phone</h3>
         <p>On the computer that runs WoW, with <a href="https://nodejs.org">Node 20 or newer</a>:</p>
-        <div class="copy"><pre><code>npx github:realworldbuilder/wow-companion</code></pre><button type="button">Copy</button></div>
+        <div class="copy"><pre><code>npx github:realworldbuilder/altstar</code></pre><button type="button">Copy</button></div>
         <p style="margin-top:12px">It prints an address like <code>http://192.168.1.40:4210</code>. Open it on your phone on the same Wi-Fi (or over Tailscale from anywhere), then Share, Add to Home Screen.</p></div></div>
     </div>
   </section>
@@ -275,15 +275,15 @@ footer a { color: var(--muted); }
     <h2 class="reveal">Your character, on your phone and in your AI</h2>
     <div class="ctas reveal">
       <a class="btn primary" href="#install">Install the addon</a>
-      <a class="btn ghost" href="https://github.com/realworldbuilder/wow-companion">Star it on GitHub</a>
+      <a class="btn ghost" href="https://github.com/realworldbuilder/altstar">Star it on GitHub</a>
     </div>
   </section>
 </main>
 
 <footer>
   <span>altstar · MIT licensed</span>
-  <a href="https://github.com/realworldbuilder/wow-companion">Source</a>
-  <a href="https://github.com/realworldbuilder/wow-companion/issues">Report a bug</a>
+  <a href="https://github.com/realworldbuilder/altstar">Source</a>
+  <a href="https://github.com/realworldbuilder/altstar/issues">Report a bug</a>
   <a href="privacy.html">Privacy</a>
   <span>World of Warcraft is a trademark of Blizzard Entertainment. Not affiliated.</span>
 </footer>

@@ -31,7 +31,7 @@ Checked against Apple's pages on 30 December 2026. Sources are at the end.
    EU trader status.
 7. **App Privacy:** User ID, Gameplay Content, and Photos or Videos (screenshots, only if the player turns them on). For
    each: linked to the user, app functionality only, not used for tracking. Privacy policy address:
-   `https://realworldbuilder.github.io/wow-companion/privacy.html`.
+   `https://realworldbuilder.github.io/altstar/privacy.html`.
 8. **Listing:** description, keywords, support address, 6.9-inch iPhone screenshots (the demo character works), price,
    countries.
 9. **App Review notes** (below), a contact name, phone number and email. Then submit.
