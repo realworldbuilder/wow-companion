@@ -332,7 +332,7 @@ struct WebTab: UIViewRepresentable {
     func url(for key: String?) -> URL {
         var c = URLComponents(url: Server.base, resolvingAgainstBaseURL: false)!
         c.path = "/"
-        c.queryItems = [URLQueryItem(name: "app", value: "1")] + (key.map { [URLQueryItem(name: "c", value: $0)] } ?? [])
+        c.queryItems = [URLQueryItem(name: "app", value: "1"), URLQueryItem(name: "inline", value: "1")] + (key.map { [URLQueryItem(name: "c", value: $0)] } ?? [])
         c.fragment = hash
         return c.url!
     }
@@ -353,6 +353,7 @@ struct WebTab: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "character")
         config.userContentController.addScriptMessageHandler(ShareBridge(), contentWorld: .page, name: "share")
         config.userContentController.add(context.coordinator, name: "connection")
+        config.allowsInlineMediaPlayback = true       // a story's clip plays in its slide (app/stories.js looks for `inline`)
         let v = WKWebView(frame: .zero, configuration: config)
         v.isOpaque = false
         v.backgroundColor = UIColor(red: 11 / 255, green: 8 / 255, blue: 20 / 255, alpha: 1)

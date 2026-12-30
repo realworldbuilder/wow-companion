@@ -73,12 +73,21 @@ Service: `cp com.william.wow-companion.plist ~/Library/LaunchAgents/ && launchct
 restart with `launchctl kickstart -k gui/$(id -u)/com.william.wow-companion`; log `~/Library/Logs/wow-companion.log`.
 
 Environment: `PORT` (4210), `ALTSTAR_MAC` (the Mac that runs WoW; unset: this computer), `ALTSTAR_RETAIL` (the `_retail_` folder on
-it), `ALTSTAR_DATA` (data/), `ALTSTAR_TRANSMOGIFY` (http://127.0.0.1:4190), `ALTSTAR_CLAUDE`, `ALTSTAR_TZ`.
+it), `ALTSTAR_DATA` (data/), `ALTSTAR_TRANSMOGIFY` (http://127.0.0.1:4190), `ALTSTAR_CLAUDE`, `ALTSTAR_TZ`, `ALTSTAR_RECORDINGS` and `ALTSTAR_FFMPEG` (clips, below).
 `data/looks.json` adds barber choices per character for the portrait until the addon captures them (sit in a barber chair once).
 Until `Altstar.lua` exists the server reads `RPSpec.lua` (same schema) so the app works before the first save.
 
 Tests: `lua addon/tests/run.lua` (the addon under a stub client). After editing a guide: `lua tools/export-guides.lua`,
 then `tools/install-addon.sh` and `/reload` in game.
+
+## Clips (`lib/clips.mjs`)
+
+Once a minute, for the moments the stories cover (`clipCandidates` in `lib/moments.mjs`): find the recording that was running,
+copy those seconds without re-encoding (in ssh mode the game's Mac does only that, at low priority), then crop, scale and
+encode here. A clip where the picture stands still for over half its length is thrown away: OBS keeps recording when it
+loses the game window. `data/clips/index.json` remembers what was cut or refused; delete an entry to try it again.
+A clip hangs on its journal entry (`clip`), as a screenshot does (`shot`), and `scrub()` drops it unless `--clips` was given.
+The iPhone app plays clips from the build that adds `inline=1` to its address; older builds show the still.
 
 ## Workarounds the addon limits need
 

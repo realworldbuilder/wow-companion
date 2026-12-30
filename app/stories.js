@@ -19,6 +19,10 @@ function whenOf(m) {
   return n <= 0 ? "today" : n === 1 ? "yesterday" : `${n} d ago`;
 }
 
+// a clip plays in its slide, except in an iPhone app from before clips, which would open it full screen: there its still shows
+const PLAYS = !new URLSearchParams(location.search).get("app") || new URLSearchParams(location.search).has("inline");
+const badClips = new Set();                                             // would not load: the slide falls back to its picture
+const stillOf = clip => clip.replace(/\.mp4$/, ".jpg");
 const story = { open: false, list: [], who: 0, at: 0, from: null, raf: 0, spent: 0, last: 0, held: false };
 function openStories(key) {
   story.list = state.list.filter(c => c.moments?.slides?.length);
@@ -61,16 +65,16 @@ function drawSlide() {
   const c = story.list[story.who], slides = c.moments.slides, m = slides[story.at];
   markSeen(c, m.id);
   // nobody drawn yet: the day's own screenshot stands in for them, else their initial
-  const day = !c.cutout && [m.bg, c.backdrop].find(x => x?.startsWith("/shots/")), shot = m.shot || day || null;
+  const day = !c.cutout && [m.bg, c.backdrop].find(x => x?.startsWith("/shots/")), clip = m.clip && !badClips.has(m.clip) ? m.clip : null, shot = clip ? stillOf(clip) : m.shot || day || null;
   const bg = shot || m.bg || c.backdrop, kick = m.kind === "chapter" ? (m.no ? `Chapter ${m.no}` : "The story so far") : KICKER[m.kind] || "";
   const button = m.kind === "chapter" ? "Read the chapter" : m.kind === "next" && PATH_ON ? "Open the path" : "";
   const el = $("#story");
-  el.className = `st k-${m.kind} ${shot ? "has-shot" : ""}`;
+  el.className = `st k-${m.kind} ${shot ? "has-shot" : ""} ${clip ? "has-clip" : ""}`;
   el.innerHTML = `<div class="st-bg">${bg ? `<img src="${esc(bg)}" alt="">` : ""}</div>
     <div class="st-top"><div class="st-bars">${slides.map((_, i) => `<i><b style="width:${i < story.at ? 100 : 0}%"></b></i>`).join("")}</div>
       <div class="st-head"><span class="avatar">${esc(c.name[0])}</span><span class="st-who"><b>${esc(c.name)}</b><span>${esc([`Level ${c.level ?? "?"} ${c.class || ""}`, whenOf(m)].filter(Boolean).join(" · "))}</span></span>
       <button type="button" class="st-share" aria-label="Share this slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H6v10h12v-10h-2"/></svg></button><button type="button" class="st-x" aria-label="Close">✕</button></div></div>
-    <div class="st-stage">${shot ? `<div class="st-shot"><img src="${esc(shot)}" alt=""></div>` : c.cutout ? `<img class="st-art" src="${esc(c.cutout)}" alt="" onload="this.style.setProperty('--shift', (50 - faceX(this) * 100) * .8 + '%')">` : `<div class="st-initial">${esc(c.name[0])}</div>`}</div>
+    <div class="st-stage">${shot ? `<div class="st-shot"><img src="${esc(shot)}" alt="">${clip && PLAYS ? `<video src="${esc(clip)}" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback></video>` : ""}</div>` : c.cutout ? `<img class="st-art" src="${esc(c.cutout)}" alt="" onload="this.style.setProperty('--shift', (50 - faceX(this) * 100) * .8 + '%')">` : `<div class="st-initial">${esc(c.name[0])}</div>`}</div>
     <div class="st-t" aria-live="polite"><span class="kicker">${esc(kick)}</span><h2>${esc(m.title)}</h2>${m.text ? `<p>${esc(m.text)}</p>` : ""}${button ? `<button type="button" class="btn gold st-go">${button}</button>` : ""}</div>`;
   face($(".st-head .avatar", el), c.cutout);
   $(".st-x", el).onclick = () => closeStories();
@@ -78,17 +82,31 @@ function drawSlide() {
   share.onclick = async () => {                                         // the story waits while the share sheet is up
     const box = $(".st-shot", el);
     share.disabled = story.held = true;
-    await shareSlide({ c, m, kick, shot, bg, box: box && { w: box.clientWidth, h: box.clientHeight } });
+    await shareSlide({ c, m, kick, shot, bg, whole: !!clip, box: box && { w: box.clientWidth, h: box.clientHeight } });
     share.disabled = story.held = false;
   };
   const go = $(".st-go", el);
   if (go) go.onclick = () => m.kind === "chapter" ? readChapter(c) : openPath(c);
-  const next = slides[story.at + 1]?.shot; if (next) new Image().src = next;
+  const after = slides[story.at + 1], next = after?.clip ? stillOf(after.clip) : after?.shot; if (next) new Image().src = next;
+  const film = $(".st-shot video", el), began = performance.now();
+  if (film) {
+    film.muted = true;                                                  // the attribute alone does not count when it is set from HTML
+    film.onplaying = () => film.classList.add("on");
+    film.onerror = () => { film.remove(); showStill(); };
+  }
+  // the still is the high point, so it is not shown before a clip that is about to play up to it, only when one will not
+  const pic = $(".st-shot img", el), showStill = () => pic?.classList.remove("wait");
+  if (film) pic.classList.add("wait");
+  if (clip) pic.onerror = () => { badClips.add(clip); if (story.open && pic.isConnected) drawSlide(); };
   story.spent = 0; story.last = performance.now();
-  const lasts = Math.min(14000, 4500 + (m.title.length + (m.text || "").length) * 32), bar = $(`.st-bars i:nth-child(${story.at + 1}) b`, el);
+  const reads = Math.min(14000, 4500 + (m.title.length + (m.text || "").length) * 32), bar = $(`.st-bars i:nth-child(${story.at + 1}) b`, el);
   const tick = now => {
     if (!story.open) return;
-    if (!story.held && !document.hidden) story.spent += Math.min(100, now - story.last);
+    const waiting = film?.isConnected && film.readyState < 3 && now - began < 4000;      // a slow clip gets four seconds to start
+    if (film?.isConnected) { if (story.held) film.pause(); else if (film.paused) film.play().catch(e => { if (e.name === "NotAllowedError") { film.remove(); showStill(); } }); }   // low power mode refuses: the still stays
+    if (film && !waiting && !film.classList.contains("on") && now - began > 4000) showStill();
+    const lasts = Math.max(reads, film?.isConnected && film.duration ? Math.min(15000, film.duration * 1000) : 0);
+    if (!story.held && !document.hidden && !waiting) story.spent += Math.min(100, now - story.last);
     story.last = now;
     bar.style.width = `${Math.min(100, story.spent / lasts * 100)}%`;
     if (story.spent >= lasts) return step(1);

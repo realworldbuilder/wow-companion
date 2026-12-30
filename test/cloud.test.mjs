@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { localHub } from "../cloud/local.mjs";
 import { LIMITS } from "../cloud/hub.mjs";
-import { scrub } from "../lib/cloud.mjs";
+import { scrub, pictures } from "../lib/cloud.mjs";
 
 function rig() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hub-")), clock = { t: 1e12 };
@@ -74,4 +74,18 @@ test("other players and this computer stay home", () => {
   for (const bad of ["Healen", "williams-mac", "/shots/"]) assert.ok(!out.includes(bad), bad);
   assert.match(out, /Grouped with a Priest/); assert.match(out, /hello/);
   assert.match(JSON.stringify(scrub(d, { shots: true })), /shots/);
+});
+test("clips stay home unless asked for, and the hub sends a video in parts", async () => {
+  const d = { model: { meta: {}, journal: [{ day: "d", entries: [{ kind: "level", title: "Reached level 12", clip: "/clips/1798604489-level.mp4" }] }] } };
+  assert.ok(!JSON.stringify(scrub(d, { shots: true })).includes("/clips/"));
+  const sent = JSON.stringify(scrub(d, { clips: true }));
+  assert.deepEqual([...pictures(new Map([["x", sent]])).keys()], ["clips/1798604489-level.mp4", "clips/1798604489-level.jpg"]);
+  const { go, player, hub } = rig(), a = await player(), p = "clips/1798604489-level.mp4", mp4 = Buffer.from("\0\0\0\x18ftypisom0123456789", "latin1");
+  assert.equal((await go("PUT", `hub/o/${p}`, { token: a.pc, raw: "<script>alert(1)</script>" })).status, 415);
+  assert.equal((await go("PUT", `hub/o/${p}`, { token: a.pc, raw: mp4 })).status, 200);
+  const get = range => hub.handle(new Request(`https://hub.test/${p}`, { headers: { authorization: `Bearer ${a.phone}`, ...(range ? { range } : {}) } }));
+  assert.equal((await get()).status, 200);
+  const part = await get("bytes=4-7");
+  assert.equal(part.status, 206); assert.equal(await part.text(), "ftyp"); assert.equal(part.headers.get("content-range"), `bytes 4-7/${mp4.length}`);
+  assert.equal((await get("bytes=900-")).status, 416);
 });

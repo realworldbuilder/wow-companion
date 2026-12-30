@@ -36,6 +36,7 @@ const HELP = `altstar ${VERSION}
       --file <Altstar.lua>          read this file instead of looking for it
   altstar connect               a code that connects your phone, at home or away
       --shots                         send your screenshots too (they can show other players' names and chat)
+      --clips                         send the clips cut from your recordings (they can show other players' names)
       --chapters                      send your journal chapters too (they can quote other players)
   altstar disconnect            delete everything stored online
   altstar mcp                   MCP server on stdio (tools: list_characters, get_character)
@@ -43,6 +44,7 @@ const HELP = `altstar ${VERSION}
   altstar where                 the WoW folder and file it reads
 
   ALTSTAR_WOW=<path to _retail_> when WoW is not in the usual place.
+  ALTSTAR_RECORDINGS=<folder>       your OBS recordings, for clips in stories (needs ffmpeg).
 `;
 
 async function exportCmd() {
@@ -80,7 +82,7 @@ async function connect() {
   for (let i = 0; i < 60 && !(list = await up())?.characters?.length; i++) await new Promise(r => setTimeout(r, 500));
   if (!list?.characters?.length) throw new Error("No character yet. In game, type /altstar save, then try again.");
   let s = old?.token && old.hub === hub ? old : { hub, token: (await cloud.call(hub, "POST", "new")).token };
-  s = { ...s, shots: !!opt("shots"), chapters: !!opt("chapters") };
+  s = { ...s, shots: !!opt("shots"), clips: !!opt("clips"), chapters: !!opt("chapters") };
   cloud.saveSettings(s);
   console.log(`Sending ${list.characters.length} character(s)…`);
   await cloud.publish(base, s, { force: true });

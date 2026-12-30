@@ -4,6 +4,7 @@
 // Web-standard Request/Response, so the same code runs on Cloudflare (worker.mjs) and in Node (local.mjs, the tests).
 //   db: { run(sql, ...args), all(sql, ...args) }   blobs: { get(key), put(key, bytes), del(key) }   assets(path) → Response
 const DAY = 86400e3;
+import { byteRange } from "./range.mjs";
 export const LIMITS = { object: 6e6, account: 80e6, objects: 1500, codeMs: 10 * 60e3, idleMs: 180 * DAY };
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";                        // no 0/O, 1/I/L
 const COOKIE = "companion";
@@ -12,6 +13,8 @@ const PATHS = [
   [/^api\/(character|changes)\/[^/]{1,120}$/, "application/json"],
   [/^(portrait|cutout)\/[^/]{1,120}\.png$/, "image/png"],
   [/^shots\/WoWScrnShot_\d{6}_\d{6}\.(jpe?g|png)$/i, "image"],
+  [/^clips\/\d{9,11}-[a-z]+\.mp4$/, "video/mp4"],
+  [/^clips\/\d{9,11}-[a-z]+\.jpg$/, "image/jpeg"],
   [/^backdrop\/(retail|forever)\.jpg$/, "image/jpeg"],
   [/^icon\/(spell|item|file)\/\d{1,10}\.png$/, "image"],
 ];
@@ -33,7 +36,8 @@ function typeOf(path, bytes) {
   const want = PATHS.find(([re]) => re.test(path))?.[1];
   if (!want) return null;
   if (want === "application/json") { try { JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); return want; } catch { return null; } }
-  const b = new Uint8Array(bytes.slice ? bytes.slice(0, 4) : bytes);
+  const b = new Uint8Array(bytes.slice ? bytes.slice(0, 8) : bytes);
+  if (want === "video/mp4") return String.fromCharCode(...b.slice(4, 8)) === "ftyp" ? want : null;
   const is = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 ? "image/png" : b[0] === 0xff && b[1] === 0xd8 ? "image/jpeg" : null;
   return is && (want === "image" || want === is) ? is : null;
 }
@@ -151,13 +155,19 @@ export function createHub({ db, blobs, assets, now = () => Date.now() }) {
   async function read(req, path) {
     const me = await need(req);
     if (me.account === "demo") return assets(`/demo-data/${path.split("/").map(encodeURIComponent).join("/")}`);
-    const [o] = await db.all("SELECT hash, type FROM objects WHERE account = ? AND path = ?", me.account, path);
+    const [o] = await db.all("SELECT hash, type, size FROM objects WHERE account = ? AND path = ?", me.account, path);
     if (!o) return json(404, { error: "not here" });
     const tag = `"${o.hash}"`, headers = { "content-type": o.type, etag: tag, "x-content-type-options": "nosniff", vary: "cookie, authorization",
       "cache-control": o.type === "application/json" ? "private, no-cache" : "private, max-age=3600" };
     if (req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers });
     const data = await blobs.get(`${me.account}/${o.hash}`);
-    return data ? new Response(data, { headers }) : json(404, { error: "not here" });
+    if (!data) return json(404, { error: "not here" });
+    if (o.type !== "video/mp4") return new Response(data, { headers });
+    headers["accept-ranges"] = "bytes";                                      // an iPhone asks for a video in parts, or not at all
+    const r = byteRange(req.headers.get("range"), o.size);
+    if (!r) return new Response(data, { headers });
+    if (r === "bad") return new Response(null, { status: 416, headers: { "content-range": `bytes */${o.size}` } });
+    return new Response((await new Response(data).arrayBuffer()).slice(r.start, r.end + 1), { status: 206, headers: { ...headers, "content-range": `bytes ${r.start}-${r.end}/${o.size}` } });
   }
 
   async function handle(req, { ip = "?" } = {}) {
