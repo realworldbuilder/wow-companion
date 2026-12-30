@@ -11,20 +11,18 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="demo/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0b0814">
 <style>
-@font-face { font-family: "Goodmountain"; src: url("fonts/Goodmountain-Regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Cinzel; src: url("demo/fonts/Cinzel.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
 :root {
-  --bg: #0b0d14; --panel: #131620; --panel2: #1a1e2b; --line: #262b3a; --text: #eceef4; --muted: #9aa0b2;
-  --gold: #ffd100; --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --bg: #0b0814; --panel: #161122; --panel2: #1f1930; --line: #2c2443; --text: #f4f1fa; --muted: #aba3bf;
+  --gold: #f5c451; --ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/24px Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: radial-gradient(1100px 700px at 50% -140px, rgba(143, 92, 255, .24), transparent 70%) no-repeat var(--bg); color: var(--text); font: 400 16px/24px system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: var(--gold); }
-h1, h2, h3 { font-family: Goodmountain, Manrope, serif; font-weight: 400; margin: 0; text-wrap: balance; }
+h1, h2, h3 { font-family: Cinzel, Georgia, serif; font-weight: 700; margin: 0; text-wrap: balance; }
 p { text-wrap: pretty; margin: 0; }
 p code, summary code { overflow-wrap: anywhere; }
 code, pre { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -34,65 +32,65 @@ code, pre { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, mono
 
 nav.island { position: sticky; top: 16px; z-index: 5; margin: 24px auto 0; width: max-content; max-width: calc(100% - 32px);
   display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 9999px;
-  background: rgba(19, 22, 32, 0.72); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--line); }
-nav.island .brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-family: Goodmountain; font-size: 20px; line-height: 28px; }
+  background: rgba(22, 17, 34, 0.72); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid var(--line); }
+nav.island .brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-family: Cinzel, Georgia, serif; font-weight: 700; font-size: 20px; line-height: 28px; }
 nav.island .brand img { width: 24px; height: 24px; border-radius: 6px; }
 nav.island .links { display: flex; gap: 16px; }
 nav.island .links a { color: var(--muted); text-decoration: none; font-size: 14px; line-height: 20px; font-weight: 600; transition: color 0.5s var(--ease); }
 nav.island .links a:hover { color: var(--text); }
 @media (max-width: 640px) { nav.island .links { display: none; } }
 
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; font: 600 16px/24px Manrope, sans-serif;
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 9999px; font: 600 16px/24px system-ui, -apple-system, sans-serif;
   text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: transform 0.5s var(--ease), background 0.5s var(--ease), border-color 0.5s var(--ease); }
 .btn:active { transform: scale(0.98); }
-.btn.primary { background: var(--gold); color: #0b0d14; }
-.btn.primary:hover { background: #ffe14d; transform: translateY(-2px); }
+.btn.primary { background: linear-gradient(180deg, #ffe7a3, #f5c451 45%, #c98a22); color: #0b0814; }
+.btn.primary:hover { filter: brightness(1.06); transform: translateY(-2px); }
 .btn.ghost { color: var(--text); border-color: var(--line); background: var(--panel); }
-.btn.ghost:hover { border-color: #3a4054; transform: translateY(-2px); }
+.btn.ghost:hover { border-color: #4a3d6e; transform: translateY(-2px); }
 .btn.small { font-size: 14px; line-height: 20px; border-radius: 9999px; padding: 8px 12px; }
 .btn svg { width: 20px; height: 20px; }
 
 main { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 section { padding: 96px 0 0; }
-.eyebrow { color: var(--gold); font-weight: 600; font-size: 14px; line-height: 20px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px; }
+.eyebrow { color: var(--gold); font-weight: 650; font-size: 15px; line-height: 20px; margin-bottom: 12px; }
 .lede { color: var(--muted); font-size: 18px; line-height: 28px; max-width: 680px; }
 
 .hero { display: grid; grid-template-columns: 1fr auto; gap: 64px; align-items: center; padding-top: 80px; }
-.hero h1 { font-size: 60px; line-height: 1; max-width: 680px;
-  background: linear-gradient(90deg, #ffffff, #9b9b9b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1 { font-size: 54px; line-height: 1.08; max-width: 680px;
+  background: linear-gradient(180deg, #ffffff, #c9bfe0); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero h1 .gold { background: none; color: var(--gold); -webkit-text-fill-color: var(--gold); }
 .hero .lede { margin-top: 24px; }
 .hero .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .proof { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; color: var(--muted); font-size: 14px; line-height: 20px; }
 .proof span { display: inline-flex; align-items: center; gap: 8px; }
-.proof span::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: #2ecc71; }
-.phone { width: 360px; height: 740px; border-radius: 48px; padding: 12px; background: #000; border: 1px solid #2a2f3f;
-  box-shadow: 0 40px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,209,0,0.06); position: relative; }
+.proof span::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: #62e39a; }
+.phone { width: 360px; height: 740px; border-radius: 48px; padding: 12px; background: #000; border: 1px solid #2c2443;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(143,92,255,0.18); position: relative; }
 .phone iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: var(--bg); display: block; }
 .phone .tag { position: absolute; bottom: -40px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 14px; line-height: 20px; }
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: 64px; padding-top: 48px; }
-  .hero h1 { font-size: 48px; }
+  .hero h1 { font-size: 44px; }
   .phone { margin: 0 auto; width: 340px; height: 700px; }
 }
-@media (max-width: 420px) { .hero h1 { font-size: 36px; line-height: 40px; } .phone { width: 100%; height: 640px; } }
+@media (max-width: 420px) { .hero h1 { font-size: 33px; line-height: 38px; } .phone { width: 100%; height: 640px; } }
 
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 40px; }
 @media (max-width: 860px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 24px; }
-.card h3 { font-size: 24px; line-height: 32px; color: var(--text); margin-bottom: 8px; }
+.card h3 { font-size: 20px; line-height: 27px; color: var(--text); margin-bottom: 8px; }
 .card p { color: var(--muted); }
 .card img.shot { width: 100%; border-radius: 16px; border: 1px solid var(--line); margin-bottom: 24px; display: block; aspect-ratio: 390 / 520; object-fit: cover; object-position: top; }
-h2 { font-size: 48px; line-height: 1; max-width: 680px; }
-@media (max-width: 640px) { h2 { font-size: 36px; line-height: 40px; } }
+h2 { font-size: 40px; line-height: 1.12; max-width: 680px; }
+@media (max-width: 640px) { h2 { font-size: 29px; line-height: 35px; } }
 
 .tagline { padding: 160px 0 64px; }
-.tagline p { font-family: Goodmountain, serif; font-size: 60px; line-height: 1; max-width: 860px; text-wrap: balance; }
-.tagline .w { color: rgba(236, 238, 244, 0.28); transition: color 0.9s var(--ease); }
+.tagline p { font-family: Cinzel, Georgia, serif; font-weight: 700; font-size: 52px; line-height: 1.12; max-width: 860px; text-wrap: balance; }
+.tagline .w { color: rgba(244, 241, 250, 0.28); transition: color 0.9s var(--ease); }
 .tagline .w.on { color: var(--text); }
 .tagline .w.on.g { color: var(--gold); }
-@media (max-width: 640px) { .tagline p { font-size: 36px; line-height: 40px; } }
+@media (max-width: 640px) { .tagline p { font-size: 33px; line-height: 40px; } }
 
 .ai > *, .hero > *, .steps .step > * { min-width: 0; }
 .ai { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 40px; }
@@ -100,21 +98,21 @@ h2 { font-size: 48px; line-height: 1; max-width: 680px; }
 .chat { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 24px; display: grid; gap: 16px; }
 .bubble { padding: 12px 16px; border-radius: 16px; font-size: 16px; line-height: 24px; max-width: 92%; }
 .bubble.me { background: var(--panel2); justify-self: end; }
-.bubble.bot { background: transparent; border: 1px solid var(--line); color: #d6d9e2; }
+.bubble.bot { background: transparent; border: 1px solid var(--line); color: #ddd6ec; }
 .bubble.bot b { color: var(--gold); font-weight: 600; }
 .tool { font-size: 12px; line-height: 16px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
-pre { padding-right: 72px !important; background: #07080d; border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-x: auto; font-size: 14px; line-height: 20px; color: #d6d9e2; margin: 0; }
-pre .c { color: #6b7186; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 72px !important; background: #08060f; border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow-x: auto; font-size: 14px; line-height: 20px; color: #ddd6ec; margin: 0; }
+pre .c { color: #89819f; }
 .copy { position: relative; }
 .copy button { position: absolute; top: 8px; right: 8px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); border-radius: 8px;
-  font: 600 12px/16px Manrope, sans-serif; padding: 4px 8px; cursor: pointer; transition: color 0.5s var(--ease), border-color 0.5s var(--ease); }
-.copy button:hover { color: var(--text); border-color: #3a4054; }
+  font: 600 12px/16px system-ui, -apple-system, sans-serif; padding: 4px 8px; cursor: pointer; transition: color 0.5s var(--ease), border-color 0.5s var(--ease); }
+.copy button:hover { color: var(--text); border-color: #4a3d6e; }
 
 .steps { counter-reset: s; display: grid; gap: 16px; margin-top: 40px; }
 .step { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 24px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 24px; }
-.step::before { counter-increment: s; content: counter(s); font-family: Goodmountain; font-size: 30px; line-height: 36px; color: #0b0d14; background: var(--gold);
+.step::before { counter-increment: s; content: counter(s); font-family: Cinzel, Georgia, serif; font-weight: 700; font-size: 30px; line-height: 36px; color: #0b0814; background: var(--gold);
   width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; }
-.step h3 { font-family: Manrope; font-weight: 700; font-size: 20px; line-height: 28px; margin-bottom: 8px; }
+.step h3 {  font-weight: 700; font-size: 20px; line-height: 28px; margin-bottom: 8px; }
 .step p { color: var(--muted); margin-bottom: 12px; }
 .step p:last-child { margin-bottom: 0; }
 
@@ -159,7 +157,7 @@ footer a { color: var(--muted); }
         <a class="btn primary" href="#install"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224 144v64a8 8 0 0 1-8 8H40a8 8 0 0 1-8-8v-64a8 8 0 0 1 16 0v56h160v-56a8 8 0 0 1 16 0Zm-101.66 5.66a8 8 0 0 0 11.32 0l40-40a8 8 0 0 0-11.32-11.32L136 124.69V32a8 8 0 0 0-16 0v92.69L93.66 98.34a8 8 0 0 0-11.32 11.32Z"/></svg>Install the addon</a>
         <a class="btn ghost" href="demo/">Open the demo full screen</a>
       </div>
-      <div class="proof"><span>Open source, MIT</span><span>Nothing leaves your computer</span><span>Retail 12.1</span></div>
+      <div class="proof"><span>Open source, MIT</span><span>Runs on your own computer</span><span>Retail 12.1</span></div>
     </div>
     <div class="phone">
       <iframe src="demo/#character" title="Live demo of the altstar phone app: a level 80 Marksmanship Hunter" loading="eager"></iframe>
@@ -174,17 +172,17 @@ footer a { color: var(--muted); }
       <p class="lede" style="margin-top:16px">Websites see your gear. altstar sees how you actually play: the keys under your fingers, the loadout you swapped to last night, the boss that killed you twice.</p>
     </div>
     <div class="grid3">
-      <article class="card reveal"><img class="shot" src="img/keys.png" alt="The Keys tab: a keyboard with the spell icon on every bound key, with Main, Shift and Ctrl bar layers" loading="lazy">
-        <h3>Every key, every bar</h3><p>Your binds drawn as a keyboard, one layer per modifier and form. Tap a key for the tooltip. Perfect for relearning a spec on the couch.</p></article>
-      <article class="card reveal"><img class="shot" src="img/guide.png" alt="The Guide tab: Marksmanship opener with the player's own key on every step and a red no key warning" loading="lazy">
+      <article class="card reveal"><img class="shot" src="img/keys.webp" alt="The spellbook: every ability on the bars with its key in the corner of the icon" loading="lazy">
+        <h3>Every key, every bar</h3><p>Your spellbook with the key you bound on every icon, modifiers and forms included. Tap one to read it in full. Perfect for relearning a spec on the couch.</p></article>
+      <article class="card reveal"><img class="shot" src="img/guide.webp" alt="The Guide tab: Marksmanship opener with the player's own key on every step and a red no key warning" loading="lazy">
         <h3>A guide in your keys</h3><p>The opener and priority list show the key you bound, not a generic icon, and flag any step you never put on a key.</p></article>
-      <article class="card reveal"><img class="shot" src="img/build.png" alt="The Build tab: saved talent loadouts with copy buttons and every talent described" loading="lazy">
+      <article class="card reveal"><img class="shot" src="img/build.webp" alt="The Build tab: saved talent loadouts with copy buttons and every talent described" loading="lazy">
         <h3>Every loadout, one tap</h3><p>All your saved loadouts for every spec with Copy, so you can paste an import string or send it to a friend.</p></article>
     </div>
     <div class="grid2">
-      <article class="card reveal"><img class="shot" src="img/character.png" alt="The Character tab: a rendered portrait of the character, level, spec and stats" loading="lazy">
-        <h3>Your character, in your pocket</h3><p>Portrait, level, spec, item level, stats and every slot in quality colours. Add it to the home screen and it opens like an app.</p></article>
-      <article class="card reveal"><img class="shot" src="img/journal.png" alt="The Journal tab: a timeline of deaths, quests and achievements grouped by day" loading="lazy">
+      <article class="card reveal"><img class="shot" src="img/character.webp" alt="The Character tab: the character in full, with level, item level and gold below" loading="lazy">
+        <h3>Your character, in your pocket</h3><p>Your character as they stand tonight: level, spec, item level, stats and every slot in quality colours. Add it to the home screen and it opens like an app.</p></article>
+      <article class="card reveal"><img class="shot" src="img/journal.webp" alt="The Journal tab: a timeline of deaths, quests and achievements grouped by day" loading="lazy">
         <h3>A journal that writes itself</h3><p>Levels, zones, bosses, deaths, mounts, your notes, screenshots and, if you turn on roleplay, what you say aloud. Claude can turn a night into a chapter in your voice.</p></article>
     </div>
   </section>
@@ -248,8 +246,8 @@ footer a { color: var(--muted); }
       <table class="cmp">
         <thead><tr><th></th><th>altstar</th><th>Typical export addons</th></tr></thead>
         <tbody>
-          <tr><td>Phone app</td><td>Yes, five tabs, home screen icon</td><td>No</td></tr>
-          <tr><td>Keybinds per bar, form and modifier</td><td>Yes, drawn as a keyboard</td><td>Action bar slots</td></tr>
+          <tr><td>Phone app</td><td>Yes, six tabs and a home screen icon</td><td>No</td></tr>
+          <tr><td>Keybinds per bar, form and modifier</td><td>Yes, on every spell in the book</td><td>Action bar slots</td></tr>
           <tr><td>Spec guide mapped to your keys</td><td>Yes, with unbound warnings</td><td>No</td></tr>
           <tr><td>Journal of your sessions</td><td>Yes, with screenshots and chapters</td><td>No</td></tr>
           <tr><td>AI access</td><td>MCP server plus JSON export, Node only</td><td>Usually a separate CLI</td></tr>
@@ -263,7 +261,7 @@ footer a { color: var(--muted); }
     <div class="reveal"><div class="eyebrow">FAQ</div><h2>Questions</h2></div>
     <div style="margin-top:40px" class="reveal">
       <details><summary>Is it allowed? Will it get me banned?</summary><p>It only reads what any addon may read and stores plain values in its SavedVariables file. It never automates input, never reads the combat log, never calls a protected API and has no network access in game.</p></details>
-      <details><summary>Does my data go anywhere?</summary><p>No. The app runs on your own computer and only answers your own computer, your home network and your tailnet. Icons are fetched from Wowhead's public CDN. The AI only sees what you ask it to read.</p></details>
+      <details><summary>Does my data go anywhere?</summary><p>Not unless you choose to. The app runs on your own computer and only answers your own computer, your home network and your tailnet. Connecting a phone with a code is optional: it keeps a copy of your characters online so the phone can read them from anywhere, and you can delete it at any time. The <a href="privacy.html">privacy page</a> has the details. Icons are fetched from Wowhead's public CDN. The AI only sees what you ask it to read.</p></details>
       <details><summary>Why does the phone lag behind the game?</summary><p>WoW only writes addon files on /reload and logout. Type <code>/altstar save</code> and the phone has it within 15 seconds.</p></details>
       <details><summary>Windows or Mac?</summary><p>Both. The app finds WoW in the usual folders; if yours is elsewhere, set <code>ALTSTAR_WOW</code> to your <code>_retail_</code> folder.</p></details>
       <details><summary>Classic, or WoW Forever?</summary><p>Retail today. Classic flavours are next; the addon reads little that differs.</p></details>

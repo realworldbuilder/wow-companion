@@ -258,7 +258,7 @@ function pathHTML() {
 
   <div class="card fresh">
     <h3 style="margin-top:0">Write a fresh path</h3>
-    <p class="small muted">${job.running ? (job.auto ? "You quit the game, so a fresh path is being written from where you stopped. About a minute." : "Writing it now from your newest save. About a minute.") : `${p.auto?.on ? "One is written by itself each time you quit the game. Press this for another: it" : "It"} plans from your newest save (${saved}), the same as New path in game, takes about a minute and is waiting in game at your next login.${s.gameRunning ? " You are still in game, so it would plan from where you were at that save." : ""}`}</p>
+    <p class="small muted">${job.running ? (job.auto ? "You quit the game, so a fresh path is being written from where you stopped. About a minute." : "Writing it now from your newest save. About a minute.") : `${p.auto?.on ? "One is written each time you quit the game. This writes another" : "Written"} from your ${saved} save. It takes about a minute and is waiting at your next login.${s.gameRunning ? " You are still in game, so it would plan from where you were at that save." : ""}`}</p>
     ${job.ok === false && !job.running ? `<p class="small" style="color:#ff8a7a">Last try failed: ${esc(job.message || "no reason given")}</p>` : ""}
     <div class="actions"><button class="btn gold" id="freshpath" ${job.running || pathState.offline ? "disabled" : ""}>${job.running ? "Writing…" : "Write a fresh path"}</button></div>
   </div>

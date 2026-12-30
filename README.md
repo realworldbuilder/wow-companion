@@ -8,9 +8,9 @@ your computer shows it on your phone, and an MCP server lets Claude, ChatGPT, Co
 
 **Site and live demo:** https://realworldbuilder.github.io/wow-companion/
 
-| Keys | Guide | Build | Journal |
+| Spellbook | Guide | Build | Journal |
 |---|---|---|---|
-| ![Every bound key drawn as a keyboard, a layer per modifier](site/img/keys.png) | ![The spec guide with the player's own key on every step](site/img/guide.png) | ![Saved talent loadouts with copy buttons](site/img/build.png) | ![A timeline of the night: deaths, quests, achievements](site/img/journal.png) |
+| ![Every spell with the key it is bound to](site/img/keys.webp) | ![The spec guide with the player's own key on every step](site/img/guide.webp) | ![Saved talent loadouts with copy buttons](site/img/build.webp) | ![A timeline of the night: deaths, quests, achievements](site/img/journal.webp) |
 
 ## Install
 
@@ -73,7 +73,7 @@ npx github:realworldbuilder/wow-companion export --only talents,keybinds    # --
   bests, raid bosses left, renown, currencies with their weekly caps, professions and the quest log.
 - **Character:** portrait, level, spec, item level, stats, every slot in quality colours, the look code.
 - **Build:** every spec's saved loadouts with Copy, every talent with its description.
-- **Keys:** each form and modifier layer as a keyboard, the spell on every key; tap for the tooltip.
+- **Armory:** the character with their gear around them, and the spellbook with your key on every spell; tap for the tooltip.
 - **Guide:** the spec guide with the key you actually bound on every step, talents learned/next/later, habits, and
   a warning for any step that is not on a key. Guides are one Lua file each in `addon/Altstar/Guides/`
   (Feral Druid, Marksmanship Hunter so far; pull requests welcome). After editing one, run
