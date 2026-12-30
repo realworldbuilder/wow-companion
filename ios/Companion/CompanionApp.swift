@@ -416,6 +416,9 @@ struct WebTab: UIViewRepresentable {
             let c = v.configuration.userContentController
             c.removeAllUserScripts()
             c.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            // tapping a field with small text zooms the page in, and iOS leaves it there
+            c.addUserScript(WKUserScript(source: "document.querySelector('meta[name=viewport]').content += ', maximum-scale=1'",
+                                         injectionTime: .atDocumentEnd, forMainFrameOnly: true))
             v.evaluateJavaScript(js, completionHandler: nil)
         }
         /// Typing pushes the page up to show the field, and iOS can leave it there: put it back when the keyboard goes.

@@ -26,6 +26,17 @@ final class Screens: XCTestCase {
         let b = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Level' AND label CONTAINS[c] %@", who)).firstMatch
         return b.exists ? b.frame.midY : nil
     }
+    /// The strip under the clock, small and grey: a zoomed or shifted page keeps its button's frame but not its looks.
+    private func header() -> [UInt8] {
+        let image = XCUIScreen.main.screenshot().image.cgImage!, w = image.width, k = CGFloat(w) / app.frame.width
+        let strip = image.cropping(to: CGRect(x: 0, y: 66 * k, width: CGFloat(w), height: 46 * k))!
+        var px = [UInt8](repeating: 0, count: 200 * 23)
+        px.withUnsafeMutableBytes {
+            CGContext(data: $0.baseAddress, width: 200, height: 23, bitsPerComponent: 8, bytesPerRow: 200, space: CGColorSpaceCreateDeviceGray(),
+                      bitmapInfo: CGImageAlphaInfo.none.rawValue)!.draw(strip, in: CGRect(x: 0, y: 0, width: 200, height: 23))
+        }
+        return px
+    }
     private func check(_ who: String, _ step: String) {
         shot(step)
         guard let y = bar(who) else { return XCTFail("\(step): no bar") }
@@ -50,7 +61,7 @@ final class Screens: XCTestCase {
         for t in tabs {
             open(t)
             if t == "Build" {                        // the page fills itself: nobody should have to touch it first
-                let t0 = Date(), filled = app.webViews.staticTexts["Talent code"].waitForExistence(timeout: 15)
+                let t0 = Date(), filled = app.webViews.staticTexts["Loadouts"].waitForExistence(timeout: 15)
                 note("\(prefix)-Build filled \(filled) after \(Int(Date().timeIntervalSince(t0)))s more")
                 XCTAssertTrue(filled, "Build stayed empty")
             }
@@ -71,6 +82,7 @@ final class Screens: XCTestCase {
         let compose = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add a note'")).firstMatch
         if compose.waitForExistence(timeout: 3) {
             compose.tap(); sleep(1); shot("forever-compose")
+            let before = header()
             let field = app.webViews.textViews.firstMatch
             if field.waitForExistence(timeout: 3) {
                 field.tap(); sleep(1); field.typeText("A quiet night"); shot("forever-typing")
@@ -78,6 +90,9 @@ final class Screens: XCTestCase {
                 let done = app.toolbars.buttons["Done"]
                 if done.exists { done.tap() } else { app.toolbars.buttons.allElementsBoundByIndex.last?.tap() }
                 sleep(2)
+                let off = zip(before, header()).map { abs(Int($0) - Int($1)) }.reduce(0, +) / before.count
+                note("forever-typed header differs by \(off)")
+                XCTAssertLessThanOrEqual(off, 2, "the page did not come back after typing")
             } else { XCTFail("no note field") }
         } else { XCTFail("no note") }
         check("Wayfarer", "forever-typed")
