@@ -253,6 +253,7 @@ struct WebTab: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.userContentController.add(context.coordinator, name: "character")
+        config.userContentController.addScriptMessageHandler(ShareBridge(), contentWorld: .page, name: "share")
         config.userContentController.add(context.coordinator, name: "connection")
         let v = WKWebView(frame: .zero, configuration: config)
         v.isOpaque = false

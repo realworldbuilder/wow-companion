@@ -84,3 +84,8 @@ name, the latest news and how long ago. A tap plays the story full screen (`app/
 sits under the header on the first tab and Character. In
 the iPhone app a pick there is posted to the native shell (`character` message), so every tab moves together. A Forever
 character with no portrait file is drawn by Mogshot from `data/looks.json` (`race`, `sex`, `choices`) in today's gear.
+
+**A shared slide** (`app/share.js`): Share, beside the close button, draws the slide again as a 1080 x 1920 JPEG and opens the
+share sheet. Same art, type and tokens as the slide, with room at the top and bottom for Instagram's own bars. It carries only
+what the slide shows (never more of a screenshot than was on screen) and drops the "2 d ago", which would soon be wrong.
+Change `.st` in `app.css` and `slideCard` together.
