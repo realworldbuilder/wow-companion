@@ -39,7 +39,7 @@ async function copyText(text) {
   try { ok = document.execCommand("copy"); } catch { /* refused: it can also just return false */ }
   ta.remove();
   if (ok) return toast("Copied");
-  $("#sheetcard").innerHTML = `<div class="display">Copy it by hand</div><p class="small muted">This browser blocked the copy. Select the code below and copy it.</p><div class="code">${esc(text)}</div>`;
+  $("#sheetcard").innerHTML = `<h2 class="sheet-title">Copy it by hand</h2><p class="small muted">This browser blocked the copy. Select the code below and copy it.</p><div class="code">${esc(text)}</div>`;
   $("#sheet").hidden = false; $("#sheetcard").scrollTop = 0;
 }
 
