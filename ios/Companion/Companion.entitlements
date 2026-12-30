@@ -4,7 +4,7 @@
 <dict>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion</string>
+		<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).altstar</string>
 	</array>
 </dict>
 </plist>

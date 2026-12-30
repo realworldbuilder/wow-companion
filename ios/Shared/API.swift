@@ -3,7 +3,7 @@ import SwiftUI
 import ImageIO
 import Security
 
-// The WoW Companion server's JSON (server.mjs): /api/characters and /api/character/<key>.
+// The altstar server's JSON (server.mjs): /api/characters and /api/character/<key>.
 // Everything optional: retail and Forever characters fill different fields.
 
 struct CharacterList: Decodable { let characters: [Summary] }
@@ -125,8 +125,18 @@ enum Server {
     /// Settings in the app win; otherwise the address built in (Signing.xcconfig COMPANION_HOST).
     static var host: String {
         if Pairing.token != nil { return hub }
-        if let h = UserDefaults.standard.string(forKey: hostKey), !h.isEmpty { return h }
-        return (Bundle.main.object(forInfoDictionaryKey: "CompanionHost") as? String) ?? "localhost:4210"
+        let own = ownHost
+        return own.isEmpty ? builtIn : own
+    }
+    static var builtIn: String { (Bundle.main.object(forInfoDictionaryKey: "CompanionHost") as? String) ?? "" }
+    /// The player's own computer, as typed on this phone. Kept twice: the keychain copy is the one the widgets can read.
+    static var ownHost: String {
+        get { UserDefaults.standard.string(forKey: hostKey)?.nilIfEmpty ?? Vault.read("host") ?? "" }
+        set {
+            let h = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            UserDefaults.standard.set(h, forKey: hostKey)
+            Vault.write(h.nilIfEmpty, "host")
+        }
     }
     /// The hosted app (cloud/): where a pairing code is good. Empty until it is online.
     static var hub: String { (Bundle.main.object(forInfoDictionaryKey: "CompanionHub") as? String) ?? "" }
@@ -155,11 +165,13 @@ enum Server {
         return r
     }
 
+    private struct Refusal: Decodable { let error: String? }
     static func get<T: Decodable>(_ path: String, as: T.Type) async throws -> T {
+        guard !needsPairing else { throw URLError(.userAuthenticationRequired) }
         let (data, resp) = try await session.data(for: request(path))
         if let h = resp as? HTTPURLResponse, h.statusCode != 200 {
             throw NSError(domain: "Companion", code: h.statusCode,
-                          userInfo: [NSLocalizedDescriptionKey: String(data: data, encoding: .utf8) ?? "HTTP \(h.statusCode)"])
+                          userInfo: [NSLocalizedDescriptionKey: (try? JSONDecoder().decode(Refusal.self, from: data))?.error ?? "The server answered \(h.statusCode)."])
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
@@ -178,6 +190,7 @@ enum Server {
     }
 
     static func data(_ path: String) async throws -> Data {
+        guard !needsPairing else { throw URLError(.userAuthenticationRequired) }
         let (d, resp) = try await session.data(for: request(path))
         if let h = resp as? HTTPURLResponse, h.statusCode != 200 { throw URLError(.badServerResponse) }
         return d
@@ -186,28 +199,34 @@ enum Server {
 
 // MARK: - Pairing with the hosted app
 
-/// The phone's token, in the keychain group the app and its widgets share. It can read this player's characters,
-/// disconnect itself or delete everything stored online; it cannot change anything.
-enum Pairing {
-    private static var query: [CFString: Any] {
-        var q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "companion.hub", kSecAttrAccount: "token"]
+/// Small secrets in the keychain group the app and its widgets share.
+enum Vault {
+    private static func query(_ account: String) -> [CFString: Any] {
+        var q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "companion.hub", kSecAttrAccount: account]
         if let g = Bundle.main.object(forInfoDictionaryKey: "CompanionKeychainGroup") as? String, !g.isEmpty, !g.hasPrefix(".") { q[kSecAttrAccessGroup] = g }
         return q
     }
+    static func read(_ account: String) -> String? {
+        var q = query(account); q[kSecReturnData] = true; q[kSecMatchLimit] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+    static func write(_ value: String?, _ account: String) {
+        SecItemDelete(query(account) as CFDictionary)
+        guard let v = value?.data(using: .utf8) else { return }
+        var q = query(account); q[kSecValueData] = v
+        q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly   // Lock Screen widgets need it; backups do not get it
+        SecItemAdd(q as CFDictionary, nil)
+    }
+}
+
+/// The phone's token. It can read this player's characters, disconnect itself or delete everything stored online; it
+/// cannot change anything.
+enum Pairing {
     static var token: String? {
-        get {
-            var q = query; q[kSecReturnData] = true; q[kSecMatchLimit] = kSecMatchLimitOne
-            var out: CFTypeRef?
-            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
-            return String(data: d, encoding: .utf8)
-        }
-        set {
-            SecItemDelete(query as CFDictionary)
-            guard let v = newValue?.data(using: .utf8) else { return }
-            var q = query; q[kSecValueData] = v
-            q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly   // Lock Screen widgets need it; backups do not get it
-            SecItemAdd(q as CFDictionary, nil)
-        }
+        get { Vault.read("token") }
+        set { Vault.write(newValue, "token") }
     }
     static var isDemo: Bool { token == "demo" }
 

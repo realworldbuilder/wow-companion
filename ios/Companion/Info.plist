@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Companion</string>
+	<string>altstar</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,18 +25,53 @@
 	<key>CompanionHub</key>
 	<string>$(COMPANION_HUB)</string>
 	<key>CompanionKeychainGroup</key>
-	<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).wowcompanion</string>
+	<string>$(DEVELOPMENT_TEAM).$(BUNDLE_PREFIX).altstar</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsArbitraryLoads</key>
+		<key>NSAllowsLocalNetworking</key>
 		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>10.0.0.0/8</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>100.64.0.0/10</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>169.254.0.0/16</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>172.16.0.0/12</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>192.168.0.0/16</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>ts.net</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Companion reads your character from the WoW Companion app on your computer.</string>
+	<string>altstar reads your character from the altstar app on your computer.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Companion saves a story picture to your photos when you choose Save Image.</string>
+	<string>altstar saves a story picture to your photos when you choose Save Image.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Cinzel.ttf</string>

@@ -23,7 +23,9 @@ test("keys, renown and lockouts survive the trip", () => {
   assert.equal(p.lockouts[0].bosses.filter(b => b.dead).length, 1);
 });
 test("a snapshot from before the week was captured has no progress and still builds", () => {
-  const m = buildModel(read("./fixtures/Companion.lua"));
+  const old = read("./fixtures/Companion.lua");
+  delete old.snapshot.progress;
+  const m = buildModel(old);
   assert.equal(m.progress, null);
   assert.equal(agentView(m, ["progress"]).progress, undefined);
 });

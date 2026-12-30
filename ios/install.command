@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Installs Companion on a paired iPhone. Runs on a Mac with Xcode, from the
+# Installs altstar on a paired iPhone. Runs on a Mac with Xcode, from the
 # ios/ folder. Double-click it or `open` it (so it runs in the desktop session,
 # where the login keychain can sign).
 #
@@ -42,7 +42,7 @@ if [[ "$1" == "--detect-only" ]]; then
   exit 0
 fi
 
-echo "== Companion install, $(date) =="
+echo "== altstar install, $(date) =="
 
 if [[ -d "$PREBUILT/Companion.app" && -f "$PREBUILT/embedded.mobileprovision" ]]; then
   # ---------------------------------------------------------------- prebuilt
@@ -153,7 +153,7 @@ done
 
 echo "== launch =="
 if ! xcrun devicectl device process launch --device "$DEVICE" "$BUNDLE_ID"; then
-  echo "Installed, but launch failed (phone locked?). Open Companion on the phone yourself."
+  echo "Installed, but launch failed (phone locked?). Open altstar on the phone yourself."
   echo "If iOS says the developer is untrusted: Settings > General > VPN & Device Management."
 fi
 

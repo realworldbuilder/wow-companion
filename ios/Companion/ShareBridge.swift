@@ -12,7 +12,7 @@ final class ShareBridge: NSObject, WKScriptMessageHandlerWithReply {
         while let next = top.presentedViewController { top = next }
 
         // a file, not a UIImage: apps get the JPEG as it was drawn. One name, so the next share replaces it.
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("Companion story.jpg")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("altstar story.jpg")
         do { try data.write(to: file, options: .atomic) } catch { return replyHandler(nil, error.localizedDescription) }
 
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)

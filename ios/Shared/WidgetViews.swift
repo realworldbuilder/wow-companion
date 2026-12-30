@@ -37,7 +37,7 @@ extension Snap {
                      takenAt: d.takenAt)
         s.recent = (d.model.journal?.first?.entries ?? []).filter { $0.quote != true }.prefix(3).compactMap { $0.title }
         // keep the old picture if the render is momentarily unavailable
-        let old = Cache.read(id)?.picture
+        let last = Cache.read(id), old = last?.key == d.key ? last?.picture : nil
         if let p = d.portrait, let data = try? await Server.data(p), let cg = Picture.fit(data, max: 700) {
             s.picture = UIImage(cgImage: cg).jpegData(compressionQuality: 0.85)
         } else { s.picture = old }
@@ -54,14 +54,21 @@ struct E: TimelineEntry {
     let stale: Bool
 }
 
-/// The last good read, in the widget's own container, so a dropped connection never blanks the widget.
+/// The last good read, in the widget's own container, so a dropped connection never blanks the widget. Named after where
+/// it came from: once the phone is disconnected or its data deleted, the copy goes too.
 enum Cache {
-    static func file(_ id: String?) -> URL {
-        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return dir.appendingPathComponent("snap-\((id ?? "main").replacingOccurrences(of: "/", with: "_")).json")
-    }
+    private static var dir: URL { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0] }
+    private static func safe(_ s: String) -> String { String(s.map { $0.isLetter || $0.isNumber ? $0 : "_" }) }
+    private static var prefix: String { "snap-\(safe(Pairing.isDemo ? "demo" : Server.host))-" }
+    static func file(_ id: String?) -> URL { dir.appendingPathComponent("\(prefix)\(safe(id ?? "main")).json") }
     static func read(_ id: String?) -> Snap? { (try? Data(contentsOf: file(id))).flatMap { try? JSONDecoder().decode(Snap.self, from: $0) } }
     static func write(_ s: Snap, for id: String?) { if let d = try? JSONEncoder().encode(s) { try? d.write(to: file(id)) } }
+    /// Drop what came from anywhere else; `all` drops everything.
+    static func tidy(all: Bool = false) {
+        let keep = prefix
+        for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        where f.lastPathComponent.hasPrefix("snap-") && (all || !f.lastPathComponent.hasPrefix(keep)) { try? FileManager.default.removeItem(at: f) }
+    }
 }
 
 // MARK: - Views
@@ -85,7 +92,7 @@ struct WidgetView: View {
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "wifi.exclamationmark")
-                Text("Open Companion").font(.caption)
+                Text("Open altstar").font(.caption)
             }.foregroundStyle(.secondary)
         }
     }
