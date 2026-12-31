@@ -8,8 +8,8 @@ Your World of Warcraft character on your phone and in your AI. Public repo (MIT)
   (`lib/stories.mjs`).
 - `lib/clips.mjs`: story clips cut from the player's own recordings (`ALTSTAR_RECORDINGS`, off by default; `docs/internals.md`).
 - `app/`: the web app (vanilla JS, hash-routed tabs: Path (Forever) or Week (retail, `app/week.js`; the tab id stays `path`), Character, Build, Armory (the tab id stays `keys`: the game's character screen with the model in 3D from `lib/model3d.mjs`, and the spellbook), Guide, Journal).
-- `ios/`: the native iPhone app (SwiftUI shell: its own docked tab bar, native Character page, each other tab a WKWebView on
-  `/?app=1&c=<key>#<tab>`; Home and Lock Screen widgets). `ios/README.md` covers building.
+- `ios/`: the native iPhone app (SwiftUI shell: its own top bar and docked tab bar over every tab, native Character page, each other tab a WKWebView on
+  `/?app=2&c=<key>#<tab>`; Home and Lock Screen widgets). `ios/README.md` covers building.
 - `cloud/`: the hosted app (`cloud/README.md`): `hub.mjs` stores what `lib/cloud.mjs` publishes; pairing page `app/pair.js`. Live at
   https://altstar.nethead-web.workers.dev; deploying is by hand (`cloud/README.md`).
 - `site/`: the GitHub Pages site and demo. `docs/internals.md`: how each tab and the sync work.

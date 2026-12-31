@@ -398,6 +398,13 @@ details.scene .speech { margin-top: 6px; }
 .sheet-card .head { display: flex; gap: 12px; align-items: center; } .sheet-card .tile { width: 54px; height: 54px; }
 .sheet-card .desc { white-space: pre-line; margin-top: 10px; color: var(--muted); font-size: 14px; }
 .empty-state { text-align: center; color: var(--muted); padding: 44px 14px; }
+.actions.center { justify-content: center; }
+/* a page before its first answer: the shape of a hero, a title and two cards, breathing */
+.skel { padding: 16px 0; animation: skel 1.4s ease-in-out infinite alternate; }
+.skel i { display: block; border-radius: var(--r-lg); background: var(--surface); margin: 12px 0; }
+.skel .a { height: 220px; } .skel .b { height: 26px; width: 56%; border-radius: 10px; } .skel .c { height: 14px; width: 78%; border-radius: 7px; background: var(--surface-2); } .skel .d { height: 96px; }
+@keyframes skel { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 .mark { display: block; width: 76px; height: 76px; margin: 0 auto 18px; border-radius: 18px; box-shadow: 0 0 44px -6px rgba(143, 92, 255, .6); }
 .empty-state .display { font-size: 24px; color: var(--text); margin-bottom: 8px; }
 .toast { position: fixed; left: 50%; bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); color: var(--on-gold); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 20; box-shadow: var(--shadow); }

@@ -127,7 +127,7 @@ async function readChapter(c) {
 function openPath(c) {
   story.from = c.key;
   closeStories();
-  if (tab() !== "path") location.hash = "path";
+  if (tab() !== "path" && !(IN_APP && shell("tab", "path"))) location.hash = "path";
 }
 // a character's face in a ring of any size
 function face(av, art) {

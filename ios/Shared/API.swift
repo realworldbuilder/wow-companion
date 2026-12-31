@@ -167,13 +167,17 @@ enum Server {
 
     private struct Refusal: Decodable { let error: String? }
     static func get<T: Decodable>(_ path: String, as: T.Type) async throws -> T {
+        try JSONDecoder().decode(T.self, from: try await fetch(path))
+    }
+    /// The answer as it came: the app keeps the last one for a launch with no connection (Saved).
+    static func fetch(_ path: String) async throws -> Data {
         guard !needsPairing else { throw URLError(.userAuthenticationRequired) }
         let (data, resp) = try await session.data(for: request(path))
         if let h = resp as? HTTPURLResponse, h.statusCode != 200 {
             throw NSError(domain: "Companion", code: h.statusCode,
                           userInfo: [NSLocalizedDescriptionKey: (try? JSONDecoder().decode(Refusal.self, from: data))?.error ?? "The server answered \(h.statusCode)."])
         }
-        return try JSONDecoder().decode(T.self, from: data)
+        return data
     }
 
     static func characters() async throws -> [Summary] { try await get("/api/characters", as: CharacterList.self).characters }
@@ -311,6 +315,7 @@ extension Color {
     static let line = Color(red: 222 / 255, green: 210 / 255, blue: 255 / 255).opacity(0.08)
     static let line2 = Color(red: 222 / 255, green: 210 / 255, blue: 255 / 255).opacity(0.17)
     static let ember = Color(red: 255 / 255, green: 154 / 255, blue: 77 / 255)
+    static let good = Color(red: 98 / 255, green: 227 / 255, blue: 154 / 255)
     static let ink = Color(red: 244 / 255, green: 241 / 255, blue: 250 / 255)          // --text
     static let onGold = Color(red: 35 / 255, green: 20 / 255, blue: 5 / 255)
     static let muted = Color(red: 171 / 255, green: 163 / 255, blue: 191 / 255)

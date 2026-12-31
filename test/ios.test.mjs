@@ -32,3 +32,14 @@ test("the app links its privacy policy and can delete what is stored online", ()
   const app = swift("Companion");
   assert.match(app, /Link\("Privacy"/); assert.match(app, /Pairing\.eraseAll\(\)/);
 });
+test("every word a web page sends to the app's frame has a listener there", () => {
+  const web = ["app.js", "stories.js", "pair.js", "path.js", "week.js"].map(f => fs.readFileSync(path.join(ios, "..", "app", f), "utf8")).join("\n");
+  const sent = new Set([...web.matchAll(/shell\("(\w+)"/g)].map(m => m[1]));
+  assert.ok(sent.has("tab") && sent.has("chrome"));
+  for (const name of sent) assert.match(read("Companion/CompanionApp.swift"), new RegExp(`name: "${name}"`), name);
+});
+test("a web page never asks with a browser dialog: the app shows none", () => {
+  for (const f of fs.readdirSync(path.join(ios, "..", "app")).filter(f => f.endsWith(".js"))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(ios, "..", "app", f), "utf8"), /\b(confirm|alert|prompt)\(/, f);
+  }
+});

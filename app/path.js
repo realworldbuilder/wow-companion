@@ -282,7 +282,12 @@ function renderPath(top) {
   const fresh = $("#freshpath", v);
   if (fresh) fresh.addEventListener("click", async () => {
     const c = foreverCharacter();
-    if (!confirm(`Write a new path for ${c.name}? It replaces the one waiting in game.`)) return;
+    // asked on the button itself: the iPhone app shows no browser dialogs, and a second tap is plain enough
+    if (!fresh.dataset.sure) {
+      fresh.dataset.sure = "1"; fresh.textContent = "Tap again to replace the path";
+      setTimeout(() => { if (fresh.isConnected && fresh.dataset.sure && !fresh.disabled) { delete fresh.dataset.sure; fresh.textContent = "Write a fresh path"; } }, 5000);
+      return;
+    }
     fresh.disabled = true; fresh.textContent = "Writing…";
     try {
       const res = await fetch("/api/forever/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: c.key }) });
