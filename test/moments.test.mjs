@@ -35,3 +35,33 @@ test("nothing saved, no story", () => {
   assert.equal(momentsFor({ journal: [] }), null);
   assert.equal(momentsFor(null), null);
 });
+test("slides without a picture draw what they know, and no picture is used twice", () => {
+  const at = (kind, t, title, zone, more = {}) => ({ kind, t, title, zone, ...more });
+  const long = { ...model,
+    forever: { ...model.forever, day: { day: "2026-12-29", seconds: 9300, xp: 3581, kills: 12, turnedIn: 3, deaths: 1, levels: [] } },
+    journal: [
+      { day: "Tuesday, December 29, 2026", entries: [
+        at("level", 700, "Reached level 6", "Loch Modan"), at("level", 600, "Reached level 5", "Wetlands"), at("zone", 500, "Westfall", "Westfall"), at("death", 550, "Died", "Wetlands", { text: "to Murloc" }),
+        { kind: "quest", title: "3 quests turned in", text: "A, B, C", names: ["A", "B", "C"], count: 3 }] },
+      { day: "Monday, December 28, 2026", entries: [
+        at("level", 90, "Reached level 4", "Dun Morogh"), at("level", 80, "Reached level 3", "Dun Morogh"), at("death", 85, "Died", "Dun Morogh", { text: "to Murloc" }), at("death", 86, "Died", "Dun Morogh", { text: "to Wolf" }),
+        { kind: "quest", title: "2 quests turned in", text: "D, E", names: ["D", "E"], count: 2 }] },
+    ] };
+  const { slides } = momentsFor(long), look = l => slides.filter(s => s.look === l);
+  assert.deepEqual(look("climb")[0].data.days.map(d => d.levels), [[3, 4], [5, 6]]);
+  assert.deepEqual(look("foes")[0].data.bars, [{ name: "Murloc", n: 2 }, { name: "Wolf", n: 1 }]);
+  assert.deepEqual(look("route")[0].data.stops.map(s => s.zone), ["Westfall", "Wetlands", "Loch Modan"]);
+  assert.equal(look("tally")[0].data.rows[0].value, 3581);
+  for (const l of ["climb", "foes", "route", "tally", "quests"]) assert.equal(look(l).length, 1, l);
+  assert.deepEqual(look("quests")[0].data.items, ["A", "B", "C"]);   // the fuller of two days
+  assert.equal(slides.filter(s => s.figure).length, 1);
+  const pictures = slides.flatMap(s => [s.clip || s.shot, s.bg]).filter(Boolean);
+  assert.equal(new Set(pictures).size, pictures.length);
+});
+test("every look a slide can have is drawn, and the page's scripts share no name", async () => {
+  const { readFileSync } = await import("node:fs"), { Script } = await import("node:vm");
+  const read = f => readFileSync(new URL(`../app/${f}`, import.meta.url), "utf8"), scenes = read("scenes.js");
+  for (const look of ["climb", "tally", "route", "foes", "loot", "spells", "bosses", "party", "quests", "page", "next"]) assert.match(scenes, new RegExp(`^  ${look}\\(b, `, "m"), look);
+  const files = [...read("index.html").matchAll(/<script src="\/([\w-]+\.js)\?v=/g)].map(m => m[1]);
+  new Script(files.map(read).join("\n"));          // a const declared in two files stops the second from loading
+});

@@ -50,7 +50,7 @@ try {
   fs.rmSync(OUT, { recursive: true, force: true });
   const demoNote = s => s.replace("<body>", `<body class="demo">`);
   await save("/", "index.html", s => demoNote(rel(s)));
-  for (const f of ["app.css", "app.js", "path.js", "week.js", "share.js", "stories.js", "pair.js", "manifest.webmanifest", "apple-touch-icon.png", "fonts/Cinzel.ttf"]) {
+  for (const f of ["app.css", "app.js", "path.js", "week.js", "scenes.js", "share.js", "stories.js", "pair.js", "manifest.webmanifest", "apple-touch-icon.png", "fonts/Cinzel.ttf"]) {
     await save("/" + f, f, /\.(css|js|webmanifest)$/.test(f) ? rel : null);
   }
   // static hosting cannot take notes or write chapters: say so instead of failing quietly

@@ -506,7 +506,7 @@ a.chgcard:active { background: var(--surface-2); }
 .st { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; isolation: isolate; }
 .st[hidden] { display: none; }
 .st img { pointer-events: none; }
-.st-bg { position: absolute; inset: 0; z-index: -3; background: radial-gradient(70% 45% at 50% 36%, rgba(143, 92, 255, .45), transparent 75%); }
+.st-bg { position: absolute; inset: 0; z-index: -3; background: radial-gradient(95% 60% at 50% 30%, rgba(var(--glow, 143, 92, 255), .42), rgba(var(--glow, 143, 92, 255), .1) 60%, transparent 85%), linear-gradient(180deg, rgba(var(--glow, 143, 92, 255), .1), transparent 60%); }
 .st-bg img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px) saturate(1.25) brightness(.6); transform: scale(2.1); }
 .st-top { position: relative; z-index: 2; flex: none; padding: calc(var(--safe-top) + 10px) 14px 8px; }
 .has-shot .st-top { background: linear-gradient(180deg, rgba(11, 8, 20, .92), rgba(11, 8, 20, .72) 70%, transparent); }
@@ -524,6 +524,18 @@ a.chgcard:active { background: var(--surface-2); }
 .st-shot img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.42); transform-origin: 50% 52%; }
 .st-shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; } .st-shot video.on { opacity: 1; }
 .has-clip .st-shot img { transform: none; } .st-shot img.wait { opacity: 0; }   /* a clip is already the middle of the frame (lib/clips.mjs) */
+/* scenes (app/scenes.js): the slide draws its own data; over a clip it dims the clip */
+.st-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.has-scene .st-stage { z-index: 0; } .has-scene .st-t { z-index: 1; } .has-scene .st-shot { z-index: -1; } .has-scene .st-shot { height: 110svh; } .has-scene .st-shot :is(img, video) { filter: blur(14px) brightness(.45) saturate(1.2); transform: scale(1.12); }
+.has-scene:not(.words-top) .st-t { margin-top: 0; padding-top: 18px; background: none; }
+.words-top .st-t { order: 1; margin: 0; padding: 22px 24px 6px; background: none; } .words-top .st-stage { order: 2; margin-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.words-top .st-t h2 { font-size: 36px; }
+/* the character alone: from the front, close up, or to one side; a death leaves only the outline */
+.pose-1 .st-art { left: 50%; top: 3svh; height: 150svh; transform: translateX(calc(-1 * var(--face, 50%))); }
+.pose-2 .st-art { left: 74%; height: 84svh; transform: translateX(calc(-1 * var(--face, 50%))) scaleX(-1); transform-origin: var(--face, 50%) 0; }
+.st.long .st-t h2 { font-size: 26px; }
+.pose-2 .st-t h2 { font-size: 38px; max-width: 78%; }
+.pose-fallen .st-art { filter: brightness(0) drop-shadow(0 0 3px rgba(255, 110, 130, .9)) drop-shadow(0 0 34px rgba(214, 40, 70, .8)); }
 .st-initial { position: absolute; inset: 0; display: grid; place-items: center; font: 700 min(200px, 34vh)/1 var(--display); color: rgba(245, 196, 81, .28); }
 .st-t { position: relative; flex: none; margin-top: -70px; padding: 84px 20px calc(env(safe-area-inset-bottom) + 28px); background: linear-gradient(180deg, transparent, rgba(11, 8, 20, .82) 76px, rgba(11, 8, 20, .95) 60%, var(--bg)); }
 .st-t .kicker { font-size: 13px; }
