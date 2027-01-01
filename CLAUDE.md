@@ -6,6 +6,7 @@ Your World of Warcraft character on your phone and in your AI. Public repo (MIT)
 - `server.mjs` + `lib/`: the Node server (no dependencies) the phone talks to: the API, icons, portraits and cutouts,
   the MCP server (`lib/agent.mjs`), the Forever Path (`lib/forever.mjs`, `tools/forever.py`) and Rambleon chapters
   (`lib/stories.mjs`).
+- `lib/moments.mjs`: story slides, each with a `look`; `app/scenes.js` draws the looks (`DESIGN.md`, "One picture, one slide").
 - `lib/clips.mjs`: story clips cut from the player's own recordings (`ALTSTAR_RECORDINGS`, off by default; `docs/internals.md`).
 - `app/`: the web app (vanilla JS, hash-routed tabs: Path (Forever) or Week (retail, `app/week.js`; the tab id stays `path`), Character, Build, Armory (the tab id stays `keys`: the game's character screen with the model in 3D from `lib/model3d.mjs`, and the spellbook), Guide, Journal).
 - `ios/`: the native iPhone app (SwiftUI shell: its own top bar and docked tab bar over every tab, native Character page, each other tab a WKWebView on

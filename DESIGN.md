@@ -95,3 +95,9 @@ share sheet. Same art, type and tokens as the slide, with room at the top and bo
 `altstar ✦` sits at the top right. Beyond that it carries only what the slide shows (never more of a screenshot than was on screen) and drops the "2 d ago", which would soon be wrong.
 A slide with a clip (`.has-clip`) plays it silently behind the words and lasts at least as long as the clip; sharing it sends its still.
 Change `.st` in `app.css` and `slideCard` together.
+**One picture, one slide.** A slide plays its own clip or shows its own screenshot; one with neither draws what it knows (`look` and `data` from
+`lib/moments.mjs`, drawn by `app/scenes.js` for the screen and the shared picture alike): `climb` levels as steps a day, `tally` the day in numbers,
+`route` zones down a line, `foes` deaths as bars, `loot` and `spells` as the game's icons, `bosses`, `party` (classes, never names), `quests`, `page` a
+chapter's opening, `next` the ring to the next level. The first four put the words on top. `art` is the character alone (`pose` 0 front, 1 close, 2 aside; a
+death only the outline), and they stand beside one drawing a story at most. Each kind of slide has its own light (`GLOW`). Every number comes from the
+journal or the add-on; a scene without enough to show is left out.
