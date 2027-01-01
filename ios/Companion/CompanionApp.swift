@@ -25,9 +25,11 @@ struct CompanionApp: App {
 struct Root: View {
     @AppStorage("character") private var chosen = ""
     @Environment(\.scenePhase) private var phase
-    @State private var list: [Summary] = []
-    @State private var detail: Detail?
-    @State private var picture: UIImage?
+    // The last character shown opens at once, from the copy kept on the phone; the server's answer replaces it.
+    @State private var list: [Summary] = Saved.start.list
+    @State private var detail: Detail? = Saved.start.detail
+    @State private var picture: UIImage? = Saved.start.picture
+    @State private var offline = false             // showing the kept copy: the server did not answer
     @State private var error: String?
     @State private var loading = false
     @State private var settings = false
@@ -38,7 +40,11 @@ struct Root: View {
     @State private var tab = "path"
     @State private var opened: Set<String> = ["path"]   // a page is made when first opened, then kept
     @State private var typing = false                   // the keyboard is up: the bar at the bottom makes room
-    private var retail: Bool { (detail?.game ?? "forever") != "forever" }   // the first tab: Path on Forever, Week on retail
+    @State private var covered = false                  // a page's sheet or story fills the screen: both bars step aside
+    /// Who the app is about before the server has answered: the kept copy, else the one picked in the kept list.
+    private var who: Summary? { Server.pick(list, key: chosen.isEmpty ? nil : chosen) }
+    private var key: String? { detail?.key ?? who?.key }
+    private var retail: Bool { (detail?.game ?? who?.game ?? "forever") != "forever" }   // the first tab: Path on Forever, Week on retail
 
     var body: some View {
         Group {
@@ -67,29 +73,34 @@ struct Root: View {
             + [Page(id: "journal", title: "Journal", icon: "text.book.closed")]
     }
 
-    /// The app's own frame: the page, then a docked bar. The system's tab bar folds a sixth tab into "More", which puts a
-    /// second bar above the page and pushes it down; it also floats over the page on newer iPhones.
+    /// The app's own frame: the pages under one bar at the top, then a docked bar. The system's tab bar folds a sixth tab
+    /// into "More", which puts a second bar above the page and pushes it down; it also floats over the page on newer iPhones.
+    /// The bar at the top is drawn once, here, over every tab: a web page keeps its own underneath, in the same place, so
+    /// nothing a page does while it loads can move what is on screen.
     private var tabs: some View {
         VStack(spacing: 0) {
-            ZStack {
+            ZStack(alignment: .top) {
                 ForEach(pages.filter { opened.contains($0.id) }, id: \.id) { p in
                     Group {
                         if p.id == "character" { characterTab }
                         else {
-                            WebTab(hash: p.id, key: detail?.key, shown: tab == p.id, picked: pick, asked: { settings = true }, signedOut: { Task { await load() } }).webTab()
+                            WebPage(tab: WebTab(hash: p.id, key: key, shown: tab == p.id, picked: pick, asked: { settings = true }, signedOut: { Task { await load() } },
+                                                go: { id in if pages.contains(where: { $0.id == id }) { open(id) } },
+                                                cover: { on in if tab == p.id { covered = on } }))
                         }
                     }
                     .opacity(tab == p.id ? 1 : 0).allowsHitTesting(tab == p.id).accessibilityHidden(tab != p.id)
                 }
+                header.opacity(covered ? 0 : 1).allowsHitTesting(!covered).accessibilityHidden(covered)
             }
-            if !typing { bar }
+            if !typing && !covered { bar }
         }
         .background(Color.night.ignoresSafeArea())
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .onChange(of: retail) { _, now in if !now, tab == "guide" { open("path") } }   // no guide on Forever
     }
-    private func open(_ id: String) { opened.insert(id); tab = id }
+    private func open(_ id: String) { opened.insert(id); tab = id; covered = false }
 
     private var bar: some View {
         HStack(spacing: 0) {
@@ -113,7 +124,7 @@ struct Root: View {
 
     private var characterTab: some View {
         VStack(spacing: 0) {
-            header
+            Color.clear.frame(height: 56)       // under the bar
             ScrollView {
                 if Pairing.isDemo { demoNote }
                 if let detail { CharacterPage(d: detail, picture: picture) }
@@ -125,7 +136,7 @@ struct Root: View {
         .background(Sky().ignoresSafeArea())
     }
 
-    /// The same bar as the web tabs' (.top in app.css): 56 points, face, line, name. The gear sits where they show the save time.
+    /// The same bar as the web pages' own (.top in app.css): 56 points, face, line, name, and how old the save is.
     private var header: some View {
         HStack(spacing: 10) {
             Menu {
@@ -148,13 +159,31 @@ struct Root: View {
             }
             .allowsHitTesting(list.count > 1)
             Spacer(minLength: 8)
-            Button { settings = true } label: { Image(systemName: "gearshape").font(.system(size: 18)).foregroundStyle(Color.muted).frame(width: 44, height: 44) }
-                .accessibilityLabel("Settings").padding(.trailing, -10)
+            Button { settings = true } label: {
+                HStack(spacing: 6) {
+                    Circle().fill(fresh.1).frame(width: 6, height: 6)
+                    Text(fresh.0).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.muted)
+                    Image(systemName: "gearshape").font(.system(size: 12)).foregroundStyle(Color.dim)
+                }
+                .padding(.horizontal, 11).frame(height: 30)
+                .background(Capsule().fill(Color.surface)).overlay(Capsule().strokeBorder(Color.line))
+                .frame(height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityLabel("Settings").accessibilityValue(fresh.0)
         }
         .padding(.horizontal, 16).frame(height: 55).padding(.bottom, 1)   // the last point is the hairline, as on the web tabs
         .background(Color.night.ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) { Color.line.frame(height: 1) }
         .dynamicTypeSize(.large)
+    }
+    /// The pill at the right: how old the save is, as the web pages say it. It opens Settings.
+    private var fresh: (String, Color) {
+        if Pairing.isDemo { return ("demo", .violet) }
+        if offline { return ("saved copy", .ember) }
+        guard let t = detail?.takenAt else { return (detail == nil ? "connecting" : "no save yet", .dim) }
+        let s = max(0, Date.now.timeIntervalSince1970 - t)
+        let text = s < 60 ? "just now" : s < 3600 ? "\(Int(s / 60)) min ago" : s < 86400 ? "\(Int(s / 3600)) h ago" : "\(max(1, Int((s / 86400).rounded()))) d ago"
+        return (text, s > 7 * 86400 ? .ember : .good)
     }
     private var demoNote: some View {
         Button { pairing = true } label: {
@@ -181,7 +210,8 @@ struct Root: View {
 
     /// Another source (paired, disconnected, a new address): nothing from the last one may stay on screen.
     func connected() {
-        list = []; detail = nil; picture = nil; error = nil; chosen = ""
+        list = []; detail = nil; picture = nil; error = nil; offline = false; chosen = ""
+        Saved.forget()
         pairing = Server.needsPairing
         WidgetCenter.shared.reloadAllTimelines()
         Task {
@@ -207,23 +237,70 @@ struct Root: View {
         let asked = chosen
         defer { loading = false; if chosen != asked { Task { await load() } } }   // someone else was picked meanwhile
         do {
-            list = try await Server.characters()
+            let from = Server.base.absoluteString
+            let listData = try await Server.fetch("/api/characters")
+            list = try JSONDecoder().decode(CharacterList.self, from: listData).characters
             guard let pick = Server.pick(list, key: chosen.isEmpty ? nil : chosen) else { error = "No characters yet. In game, type /altstar save."; return }
-            let d = try await Server.character(pick.key)
-            if let p = d.cutout, let data = try? await Server.data(p), let cg = Picture.fit(data, max: 1200, crop: false) {
-                picture = UIImage(cgImage: cg)
-            } else if let p = d.portrait, let data = try? await Server.data(p), let cg = Picture.fit(data, max: 1200) {
-                picture = UIImage(cgImage: cg)
-            } else if detail?.key != d.key { picture = nil }
-            detail = d; error = nil
+            let detailData = try await Server.fetch("/api/character/\(pick.key.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pick.key)")
+            let d = try JSONDecoder().decode(Detail.self, from: detailData)
+            if detail?.key != d.key { picture = nil }
+            detail = d; error = nil; offline = false      // the page first: its picture follows
             WidgetCenter.shared.reloadAllTimelines()
+            var art: Data?, cutout = false
+            if let p = d.cutout, let data = try? await Server.data(p), let cg = Picture.fit(data, max: 1200, crop: false) {
+                picture = UIImage(cgImage: cg); art = data; cutout = true
+            } else if let p = d.portrait, let data = try? await Server.data(p), let cg = Picture.fit(data, max: 1200) {
+                picture = UIImage(cgImage: cg); art = data
+            }
+            Saved.keep(from: from, list: listData, detail: detailData, art: art, cutout: cutout)
         } catch let e as NSError where e.domain == "Companion" && e.code == 401 && Pairing.token != nil {
+            Saved.forget()
             Pairing.token = nil                       // the account was deleted, or this phone was disconnected elsewhere
             if Server.needsPairing { openPairing() } else { self.error = "This phone was disconnected. Connect it again in Settings." }
         } catch {
-            if detail == nil { self.error = Self.unreachable(error) }
+            if detail == nil { self.error = Self.unreachable(error) } else { offline = true }
         }
     }
+}
+
+/// The last character shown, kept on the phone: the app opens on it at once with the right tabs, and still opens with no
+/// connection. One character, one source; a new source forgets it.
+enum Saved {
+    private static func file(_ name: String) -> URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("last-\(name)")
+    }
+    private static let names = ["source", "list", "detail", "cutout", "portrait"]
+
+    /// Read once, as the app starts. The picked character (`character` in the defaults) wins over the kept one.
+    static let start: (list: [Summary], detail: Detail?, picture: UIImage?) = {
+        guard !Server.needsPairing, (try? String(contentsOf: file("source"), encoding: .utf8)) == Server.base.absoluteString,
+              let l = try? Data(contentsOf: file("list")), let list = try? JSONDecoder().decode(CharacterList.self, from: l).characters
+        else { return ([], nil, nil) }
+        let chosen = UserDefaults.standard.string(forKey: "character") ?? ""
+        guard let d = try? Data(contentsOf: file("detail")), let detail = try? JSONDecoder().decode(Detail.self, from: d),
+              chosen.isEmpty || chosen == detail.key
+        else { return (list, nil, nil) }
+        var picture: UIImage?
+        if let data = try? Data(contentsOf: file("cutout")), let cg = Picture.fit(data, max: 1200, crop: false) { picture = UIImage(cgImage: cg) }
+        else if let data = try? Data(contentsOf: file("portrait")), let cg = Picture.fit(data, max: 1200) { picture = UIImage(cgImage: cg) }
+        return (list, detail, picture)
+    }()
+
+    static func keep(from source: String, list: Data, detail: Data, art: Data?, cutout: Bool) {
+        Task.detached(priority: .utility) {
+            struct Who: Decodable { let key: String }
+            let was = (try? Data(contentsOf: file("detail"))).flatMap { try? JSONDecoder().decode(Who.self, from: $0) }?.key
+            let now = (try? JSONDecoder().decode(Who.self, from: detail))?.key
+            if was != now { for n in ["cutout", "portrait"] { try? FileManager.default.removeItem(at: file(n)) } }   // never one character's face on another
+            try? Data(source.utf8).write(to: file("source"), options: .atomic)
+            try? list.write(to: file("list"), options: .atomic)
+            try? detail.write(to: file("detail"), options: .atomic)
+            guard let art else { return }
+            try? FileManager.default.removeItem(at: file(cutout ? "portrait" : "cutout"))
+            try? art.write(to: file(cutout ? "cutout" : "portrait"), options: .atomic)
+        }
+    }
+    static func forget() { for n in names { try? FileManager.default.removeItem(at: file(n)) } }
 }
 
 /// The header's round portrait, cropped as the web app does (faceX and faceCrop in app.js): the head is the middle of what
@@ -326,13 +403,18 @@ struct WebTab: UIViewRepresentable {
     var picked: (String) -> Void = { _ in }   // a character chosen on the page: every tab follows
     var asked: () -> Void = {}                // the page's connection pill: the app's own Settings answer it (app/pair.js)
     var signedOut: () -> Void = {}            // the page found no connection: look again
+    var go: (String) -> Void = { _ in }       // a link on the page to another tab (app.js `shell("tab")`)
+    var cover: (Bool) -> Void = { _ in }      // a sheet or a story opened or closed on the page
+    var failed: (String?) -> Void = { _ in }  // the page did not load, or did
+    var again = 0                             // goes up to load it once more
 
-    // One section of the companion web app, its own tab bar hidden (?app=1): the native bar is the only one.
+    // One section of the companion web app, its own tab bar hidden (?app=): the native bar is the only one.
     var url: URL { url(for: key) }
     func url(for key: String?) -> URL {
         var c = URLComponents(url: Server.base, resolvingAgainstBaseURL: false)!
         c.path = "/"
-        c.queryItems = [URLQueryItem(name: "app", value: "1"), URLQueryItem(name: "inline", value: "1")] + (key.map { [URLQueryItem(name: "c", value: $0)] } ?? [])
+        // app=2: this app draws the bar at the top itself (app.js hides the page's own from VoiceOver)
+        c.queryItems = [URLQueryItem(name: "app", value: "2"), URLQueryItem(name: "inline", value: "1")] + (key.map { [URLQueryItem(name: "c", value: $0)] } ?? [])
         c.fragment = hash
         return c.url!
     }
@@ -353,6 +435,8 @@ struct WebTab: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "character")
         config.userContentController.addScriptMessageHandler(ShareBridge(), contentWorld: .page, name: "share")
         config.userContentController.add(context.coordinator, name: "connection")
+        config.userContentController.add(context.coordinator, name: "tab")
+        config.userContentController.add(context.coordinator, name: "chrome")
         config.allowsInlineMediaPlayback = true       // a story's clip plays in its slide (app/stories.js looks for `inline`)
         let v = WKWebView(frame: .zero, configuration: config)
         v.isOpaque = false
@@ -378,8 +462,9 @@ struct WebTab: UIViewRepresentable {
         h.show(shown)
         context.coordinator.tab = self
         context.coordinator.setTop(top, in: v)
-        if context.coordinator.loaded != url {   // another character, or another server address
+        if context.coordinator.loaded != url || context.coordinator.again != again {   // another character or server address, or "Try again"
             context.coordinator.loaded = url
+            context.coordinator.again = again
             Self.open(url, in: v)
         }
     }
@@ -405,13 +490,16 @@ struct WebTab: UIViewRepresentable {
     /// without these delegates drops them silently.
     final class Coord: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         var loaded: URL?
+        var again = 0
         var tab: WebTab?
         private var top: CGFloat?
         private var watching: [NSObjectProtocol] = []
 
         /// The status bar's height, for this page and every page loaded after it.
         func setTop(_ t: CGFloat, in v: WKWebView) {
-            guard t != top else { return }
+            // A first layout pass can report no status bar at all. The page's own measure (env() in app.css) is right
+            // then, and a 0 from here would put its bar under the clock until the next pass.
+            guard t > 0, t != top else { return }
             top = t
             let js = "document.documentElement.style.setProperty('--safe-top', '\(Double(t))px')"
             let c = v.configuration.userContentController
@@ -433,6 +521,8 @@ struct WebTab: UIViewRepresentable {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let key = message.body as? String, let tab else { return }
             if message.name == "connection" { return key == "settings" ? tab.asked() : tab.signedOut() }
+            if message.name == "tab" { return tab.go(key) }
+            if message.name == "chrome" { return tab.cover(key == "cover") }
             loaded = tab.url(for: key)   // this page has already switched itself
             tab.picked(key)
         }
@@ -451,6 +541,13 @@ struct WebTab: UIViewRepresentable {
             }
             decisionHandler(.allow)
         }
+        // No answer from the server: the app says so and offers to try again, instead of an empty page.
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            if (error as NSError).code != NSURLErrorCancelled { tab?.failed(error.localizedDescription) }
+        }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { tab?.failed(nil) }
+        // iOS can stop a page that is out of sight to free memory; it comes back blank unless it is loaded again
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
         // target="_blank": no new window inside the app
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             if let u = action.request.url {
@@ -461,11 +558,31 @@ struct WebTab: UIViewRepresentable {
     }
 }
 
-extension WebTab {
-    private func below(_ statusBar: CGFloat) -> WebTab { var page = self; page.top = statusBar; return page }
-    func webTab() -> some View {
-        GeometryReader { g in below(g.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
-        .background(Color.night.ignoresSafeArea())
+/// A web page in the app's frame: it fills the screen from the very top, and says so when it cannot load.
+struct WebPage: View {
+    let tab: WebTab
+    @Environment(\.scenePhase) private var phase
+    @State private var failed: String?
+    @State private var again = 0
+    private func page(below statusBar: CGFloat) -> WebTab {
+        var t = tab
+        t.top = statusBar; t.again = again
+        t.failed = { why in if failed != why { failed = why } }
+        return t
+    }
+    var body: some View {
+        GeometryReader { g in page(below: g.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
+            .overlay {
+                if let failed {
+                    ScrollView {
+                        Problem(text: "Can't load this page.\n\(failed)\n\nCheck this phone's internet connection, then try again.", retry: { again += 1 })
+                            .frame(maxWidth: .infinity)
+                    }
+                    .background(Sky().ignoresSafeArea())
+                }
+            }
+            .background(Color.night.ignoresSafeArea())
+            .onChange(of: phase) { _, p in if p == .active, failed != nil { again += 1 } }   // back in the app: look again
     }
 }
 
@@ -485,7 +602,9 @@ struct Settings: View {
     let done: () -> Void
     @State private var paired = Pairing.token != nil
     @State private var sure = false
+    @State private var leaving = false
     @State private var busy = false
+    private func leave() { Task { busy = true; await Pairing.leave(); dismiss(); done() } }
     @State private var problem: String?
     var body: some View {
         NavigationStack {
@@ -495,7 +614,12 @@ struct Settings: View {
                     Section {
                         if paired {
                             if Pairing.isDemo { Button("Connect my character") { pair() } }
-                            Button(Pairing.isDemo ? "Leave the demo" : "Disconnect this phone") { Task { busy = true; await Pairing.leave(); dismiss(); done() } }
+                            Button(Pairing.isDemo ? "Leave the demo" : "Disconnect this phone") {
+                                if Pairing.isDemo { leave() } else { leaving = true }
+                            }
+                            .confirmationDialog("Disconnect this phone?", isPresented: $leaving, titleVisibility: .visible) {
+                                Button("Disconnect", role: .destructive) { leave() }
+                            } message: { Text("Your characters stay online and on your computer. A new code from your computer connects it again.") }
                             if !Pairing.isDemo { Button("Delete everything stored online", role: .destructive) { sure = true } }
                         } else { Button("Connect with a code") { pair() } }
                     } header: { Text("Connection") } footer: {

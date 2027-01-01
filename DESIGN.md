@@ -68,8 +68,8 @@ shadow, and never a box inside a box. Buttons are pills; the primary is gold, th
   `#ffd100`), stats sit in the character sheet's groups under gold header bars (`.sh`), and the Spellbook is two
   columns of action buttons with the key in the corner. Every frame and rim is CSS, not Blizzard UI art.
 - **Frame**: header (56 px), one scroller (`#scroll`), tab bar. The page itself never scrolls and the header is the same
-  height and wording on every tab, so nothing moves but the content. A poll that finds nothing new redraws nothing.
-- **Tab bar**: docked, full width, a hairline above, gold for the chosen tab; hidden in the iPhone app (`?app=1`), which draws the same bar itself.
+  height and wording on every tab, so nothing moves but the content. A poll that finds nothing new redraws nothing. In the iPhone app the header is drawn once by the app, over every tab (`Root.header`; `?app=2`): a web page keeps its own underneath in the same place, seen only dimmed under a sheet. A sheet or a story tells the app (`shell("chrome")`), and both of the app's bars step aside. A page that has no answer yet shows `.skel`, never an empty screen.
+- **Tab bar**: docked, full width, a hairline above, gold for the chosen tab; hidden in the iPhone app (`?app=`), which draws the same bar itself.
 - **Edges**: everything lines up on 16 px.
 
 - **The mark** (`.mark`; native `Mark`, `Brand`, `Star`): the app icon's gold star on violet, 76 px. It opens every screen that has

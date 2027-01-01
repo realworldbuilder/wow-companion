@@ -16,7 +16,16 @@ const SLOT_NAMES = { ranged: "Ranged", head: "Head", neck: "Neck", shoulder: "Sh
 localStorage.removeItem("companion.key");
 // Inside the iPhone app (?app=1) the native tab bar is the only bar, and the app says which character (?c=).
 const QS = new URLSearchParams(location.search);
-if (QS.get("app")) document.documentElement.classList.add("in-app");
+const IN_APP = !!QS.get("app");
+if (IN_APP) document.documentElement.classList.add("in-app");
+// A word to the iPhone app's own frame (ios/Companion WebTab.Coord): which tab to show, when a sheet or a story covers
+// the screen. False in a browser, and in a build of the app from before it listened: the page then does it itself.
+const shell = (name, msg) => { try { window.webkit.messageHandlers[name].postMessage(msg); return true; } catch { return false; } };
+// app=2: the app draws the one bar at the top itself, over this page's own, which stays for the dimmed view under a sheet
+if (QS.get("app") === "2") { const t = $(".top"); t.setAttribute("aria-hidden", "true"); t.inert = true; }
+// What a page shows while it waits, and what it keeps for a launch with no connection
+const SKELETON = `<div class="skel" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="d"></i></div>`;
+const KEEP = "companion.keep";
 const state = { list: [], key: QS.get("c") || sessionStorage.getItem("companion.key") || null, data: null, layer: null, tab: null, sync: null, busy: false };
 
 function tab() { const t = location.hash.replace("#", "").split("/")[0]; return TABS.includes(t) ? t : HOME; }
@@ -63,7 +72,23 @@ async function loadCharacter() {
   if (!state.key) { state.data = null; return; }
   const res = await fetch(`/api/character/${encodeURIComponent(state.key)}`, { cache: "no-store" });
   state.data = res.ok ? await res.json() : null;
-  if (state.data) { document.documentElement.style.setProperty("--class", state.data.color || "#ffd100"); state.sync = state.data.sync; renderSync(); }
+  if (state.data) {
+    document.documentElement.style.setProperty("--class", state.data.color || "#ffd100"); state.sync = state.data.sync; renderSync();
+    try { localStorage.setItem(KEEP, JSON.stringify({ list: state.list, data: state.data })); } catch { /* full or private */ }
+  }
+}
+// No connection and nothing on screen yet: the copy this phone kept, else a way to try again
+function offline() {
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(KEEP)); } catch { /* none */ }
+  if (kept?.data && (!state.key || kept.data.key === state.key)) {
+    state.list = kept.list || []; state.data = kept.data; state.key = kept.data.key; state.sync = kept.data.sync;
+    renderWho(); render();
+    $("#synctext").textContent = "saved copy"; $("#sync").className = "sync bad";
+    return;
+  }
+  $("#view").innerHTML = `<div class="empty-state">${MARK}<div class="display">Can't connect</div><p>Check this phone's connection, then try again.</p><div class="actions center"><button class="btn gold" id="retry" type="button">Try again</button></div></div>`;
+  $("#retry").onclick = () => { $("#view").innerHTML = SKELETON; refresh(true); };
 }
 let lastMtime = null;
 // The first tab is the Path for a Forever character and the Week for a retail one.
@@ -91,6 +116,8 @@ function choose(key) {
 }
 async function refresh(force = false) {
   if (NEEDS_PAIR) return;
+  // a note half typed: new numbers wait until the keyboard is down
+  if (!force && $("#view").contains(document.activeElement) && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) return;
   if (tab() === "path" && PATH_ON) { try { await loadList(); } catch { /* the Path keeps its own copy for offline */ } }
   if (tab() === "path" && onForever()) {
     if (chosen()) pathState.key = state.key;
@@ -107,7 +134,11 @@ async function refresh(force = false) {
       await loadCharacter();
       render();
     }
-  } catch (e) { if (window.COMPANION_DEMO) return; $("#synctext").textContent = "server unreachable"; $("#sync").className = "sync bad"; }
+  } catch (e) {
+    if (window.COMPANION_DEMO) return;
+    $("#synctext").textContent = "server unreachable"; $("#sync").className = "sync bad";
+    if (!state.data) offline();
+  }
 }
 
 // --- header ---------------------------------------------------------------------------------------------------
@@ -201,7 +232,7 @@ function render() {
   markTabs();
   const v = $("#view");
   if (state.tab === "path" && onForever()) {
-    if (!pathState.payload) { v.innerHTML = ""; refresh(true); return; }
+    if (!pathState.payload) { v.innerHTML = SKELETON; refresh(true); return; }
     return renderPath(from !== "path");
   }
   if (from === "path" && pathState.shown) {
@@ -209,16 +240,20 @@ function render() {
     pathState.shown = null;
     if (state.data) document.documentElement.style.setProperty("--class", state.data.color || "#ffd100");
     renderSync(); renderWho();
-    if (!state.data) { v.innerHTML = ""; refresh(true); return; }
+    if (!state.data) { v.innerHTML = SKELETON; refresh(true); return; }
   }
   if (!state.data) {
     v.innerHTML = `<div class="empty-state">${MARK}<div class="display">No character yet</div><p>Log in with the altstar add-on switched on, then type <b>/altstar save</b>. Your character shows up here within 15 seconds.</p>${state.sync?.lastError && !/^no Altstar\.lua/.test(state.sync.lastError) ? `<p class="small dim">${esc(state.sync.lastError)}</p>` : ""}</div>`;
     return;
   }
+  const place = `${state.key}/${location.hash}`;                             // new numbers on the same page keep your place,
+  const same = state.place === place;                                        // what you had open and what you were typing
+  const open = same ? [...v.querySelectorAll("details")].map(d => d.open) : [], note = same ? $("#note", v)?.value : "";
   v.innerHTML = ({ path: week, character, build, keys, guide, journal })[state.tab](state.data);
   wire(v);
-  const place = `${state.key}/${location.hash}`;                             // new numbers on the same page keep your place
-  $("#scroll").scrollTop = state.place === place ? y : 0;
+  v.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
+  if (note && $("#note", v)) $("#note", v).value = note;
+  $("#scroll").scrollTop = same ? y : 0;
   state.place = place;
 }
 
@@ -531,7 +566,7 @@ function wire(v) {
     save.disabled = true;
     const res = await fetch("/api/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: state.key, text }) });
     save.disabled = false;
-    if (res.ok) { toast("Noted"); await loadCharacter(); render(); } else toast("Could not save");
+    if (res.ok) { toast("Noted"); $("#note", v).value = ""; await loadCharacter(); render(); } else toast("Could not save");
   });
   const write = $("#writechapter", v);
   if (write) write.addEventListener("click", async () => {
@@ -553,6 +588,18 @@ function sheet(actionId, binding) {
 }
 $("#sheet").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
 window.addEventListener("hashchange", () => { if (!NEEDS_PAIR) render(); });
+if (IN_APP) {
+  // In the app each page is one tab. A link to another tab asks the app's bar to go there; a sheet or a story asks it
+  // to step aside, so nothing of the app sits on top of them.
+  const own = tab();
+  document.addEventListener("click", e => {
+    const a = e.target.closest?.('a[href^="#"]'), t = a?.getAttribute("href").slice(1).split("/")[0];
+    if (a && TABS.includes(t) && t !== own && shell("tab", t)) e.preventDefault();
+  });
+  const cover = () => shell("chrome", $("#sheet").hidden && $("#story").hidden ? "clear" : "cover");
+  for (const el of [$("#sheet"), $("#story")]) new MutationObserver(cover).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  cover();
+}
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 if (NEEDS_PAIR) showPair(); else refresh(true);
