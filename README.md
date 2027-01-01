@@ -6,7 +6,7 @@
 on every bar and form, your gear, a spec guide wired to your own keys and a journal of your nights. A small app on
 your computer shows it on your phone, and an MCP server lets Claude, ChatGPT, Codex, Cursor and Gemini read it.
 
-**Site and live demo:** https://realworldbuilder.github.io/altstar/
+**Site and live demo:** https://realworldbuilder.github.io/wow-companion/
 
 | Spellbook | Guide | Build | Journal |
 |---|---|---|---|
@@ -14,15 +14,15 @@ your computer shows it on your phone, and an MCP server lets Claude, ChatGPT, Co
 
 ## Install
 
-1. **The addon.** Download `Altstar-<version>.zip` from [Releases](https://github.com/realworldbuilder/altstar/releases/latest)
-   and unzip it into `World of Warcraft/_retail_/Interface/AddOns`. (Or, with Node: `npx github:realworldbuilder/altstar install-addon`.)
+1. **The addon.** Download `Altstar-<version>.zip` from [Releases](https://github.com/realworldbuilder/wow-companion/releases/latest)
+   and unzip it into `World of Warcraft/_retail_/Interface/AddOns`. (Or, with Node: `npx github:realworldbuilder/wow-companion install-addon`.)
    Coming from WoW Companion? The zip's `Companion` folder replaces the old add-on and hands its characters and journal
    to altstar the first time you log in. The old save file is not changed.
 2. **In game,** type `/altstar save`.
 3. **The phone app.** On the computer that runs WoW, with [Node 20+](https://nodejs.org):
 
    ```bash
-   npx github:realworldbuilder/altstar
+   npx github:realworldbuilder/wow-companion
    ```
 
    It prints `http://<your computer>:4210`. Open that on your phone on the same Wi-Fi (or over Tailscale), then
@@ -31,11 +31,11 @@ your computer shows it on your phone, and an MCP server lets Claude, ChatGPT, Co
 ### Away from home (early)
 
 `connect` publishes a copy of your characters to a hosted app and prints a code for your phone. It is optional, other
-players' chat and names are removed first ([privacy](https://realworldbuilder.github.io/altstar/privacy.html)),
+players' chat and names are removed first ([privacy](https://realworldbuilder.github.io/wow-companion/privacy.html)),
 and `disconnect` deletes everything. It is not open to everyone yet, so it asks for the address of a hub:
 
 ```bash
-ALTSTAR_HUB=<address> npx github:realworldbuilder/altstar connect
+ALTSTAR_HUB=<address> npx github:realworldbuilder/wow-companion connect
 ```
 
 To run your own hub, see [`cloud/README.md`](cloud/README.md).
@@ -46,13 +46,13 @@ WoW in an unusual folder? `ALTSTAR_WOW="D:\Games\World of Warcraft\_retail_"`.
 
 ```bash
 # Claude Code
-claude mcp add wow -- npx -y github:realworldbuilder/altstar mcp
+claude mcp add wow -- npx -y github:realworldbuilder/wow-companion mcp
 ```
 
 Claude Desktop, Cursor, Codex, Gemini CLI and anything else that speaks MCP:
 
 ```json
-{ "mcpServers": { "wow": { "command": "npx", "args": ["-y", "github:realworldbuilder/altstar", "mcp"] } } }
+{ "mcpServers": { "wow": { "command": "npx", "args": ["-y", "github:realworldbuilder/wow-companion", "mcp"] } } }
 ```
 
 Tools: `list_characters`, and `get_character` with any of the sections `character`, `stats`, `gear`, `talents`
@@ -64,7 +64,7 @@ modifier, each ability's tooltip), `guide` (opener and priorities on your keys, 
 No MCP? Paste JSON into any chat:
 
 ```bash
-npx github:realworldbuilder/altstar export --only talents,keybinds    # --list, --character Name, --days 7
+npx github:realworldbuilder/wow-companion export --only talents,keybinds    # --list, --character Name, --days 7
 ```
 
 ## The app
@@ -131,7 +131,7 @@ Node built-ins only, no dependencies. The server answers this computer, private 
 Optional. If you record while you play, a story slide can play the moment itself: a level, a boss kill, a death, a find.
 
 1. Install [ffmpeg](https://ffmpeg.org/download.html) (`brew install ffmpeg`, or `winget install ffmpeg` on Windows).
-2. Start altstar with the folder OBS saves to, for example `ALTSTAR_RECORDINGS=~/Movies npx github:realworldbuilder/altstar`.
+2. Start altstar with the folder OBS saves to, for example `ALTSTAR_RECORDINGS=~/Movies npx github:realworldbuilder/wow-companion`.
 
 The journal knows when a moment happened and the recording knows when it began, so the clip is found by the clock. Keep OBS's
 file names (they hold the start time), and do not pause a recording: everything after the pause would be off. Clips appear

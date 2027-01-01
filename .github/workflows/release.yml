@@ -29,5 +29,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "altstar $v" --notes "$(printf '%s\n' \
             "**Altstar-$v.zip** is the addon: unzip into \`World of Warcraft/_retail_/Interface/AddOns\`." \
             "" \
-            "The phone app and the AI tools: \`npx github:realworldbuilder/altstar\` (Node 20+). Setup: https://realworldbuilder.github.io/altstar/")" \
+            "The phone app and the AI tools: \`npx github:realworldbuilder/wow-companion\` (Node 20+). Setup: https://realworldbuilder.github.io/wow-companion/")" \
             dist/Altstar-*.zip

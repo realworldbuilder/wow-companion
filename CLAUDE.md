@@ -1,6 +1,6 @@
 # altstar
 
-Your World of Warcraft character on your phone and in your AI. Public repo (MIT): realworldbuilder/altstar.
+Your World of Warcraft character on your phone and in your AI. Public repo (MIT): realworldbuilder/wow-companion.
 
 - `addon/Altstar/`: the retail add-on (Lua) that saves talents, keybinds, gear, guide and journal.
 - `server.mjs` + `lib/`: the Node server (no dependencies) the phone talks to: the API, icons, portraits and cutouts,

@@ -589,9 +589,9 @@ struct WebPage: View {
 // MARK: - Settings
 
 enum Links {
-    static let privacy = URL(string: "https://realworldbuilder.github.io/altstar/privacy.html")!
-    static let site = URL(string: "https://realworldbuilder.github.io/altstar/")!
-    static let help = URL(string: "https://github.com/realworldbuilder/altstar/issues")!
+    static let privacy = URL(string: "https://realworldbuilder.github.io/wow-companion/privacy.html")!
+    static let site = URL(string: "https://realworldbuilder.github.io/wow-companion/")!
+    static let help = URL(string: "https://github.com/realworldbuilder/wow-companion/issues")!
     static let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
     static let notice = "Made by a player. Not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc."
 }
@@ -695,7 +695,7 @@ struct Pair: View {
                 Brand().padding(.top, canClose ? 0 : 28).padding(.bottom, 14)
                 Text("Connect your character").font(.custom("Cinzel", size: 21, relativeTo: .title2).bold()).foregroundStyle(Color.ink)
                 Text("Look around with a demo character, or type the code from the computer you play on. This command shows one:").foregroundStyle(Color.muted)
-                Text("npx github:realworldbuilder/altstar connect").font(.system(.footnote, design: .monospaced)).foregroundStyle(Color.goldHi).textSelection(.enabled)
+                Text("npx github:realworldbuilder/wow-companion connect").font(.system(.footnote, design: .monospaced)).foregroundStyle(Color.goldHi).textSelection(.enabled)
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.surface, in: RoundedRectangle(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line))
                 TextField("ABCD-2345", text: $code)

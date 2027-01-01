@@ -36,6 +36,6 @@ Clips (`--clips`) are about half a megabyte to 2.5 MB each, up to ten a characte
 $0.015 a GB a month, with no charge for sending them out. Deploy the hub before anyone uses `--clips`: an older one refuses the files.
 
 Every release, both: `node cloud/build.mjs && cd cloud && npx wrangler@4 deploy && npx wrangler@4 deploy --name wow-companion`. Then a player runs
-`ALTSTAR_HUB=<address> npx github:realworldbuilder/altstar connect`; once the address is settled it becomes the default.
+`ALTSTAR_HUB=<address> npx github:realworldbuilder/wow-companion connect`; once the address is settled it becomes the default.
 
 The privacy page (`site/privacy.html`) describes this; change both together.
